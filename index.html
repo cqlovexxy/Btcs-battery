@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e3b36">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="体系速查">
+<title>制片车间 · 型号体系速查</title>
+<style>
+  :root{
+    --bg:#f4f6f5; --card:#ffffff; --ink:#16211f; --ink2:#5b6b68; --line:#e2e8e6;
+    --brand:#0e3b36; --brand2:#04b49c; --li:#0f766e; --na:#a16207; --warn:#b45309;
+    --soft:#f0f6f4;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif}
+  body{padding-bottom:28px}
+  .wrap{max-width:640px;margin:0 auto}
+
+  header{position:sticky;top:0;z-index:20;background:var(--brand);
+    padding:calc(10px + env(safe-area-inset-top)) 14px 11px;border-radius:0 0 16px 16px;
+    box-shadow:0 4px 14px rgba(14,59,54,.22)}
+  .brand{display:flex;align-items:center;gap:8px;color:#eafbf7;font-size:16px;font-weight:600;
+    letter-spacing:.3px;margin-bottom:10px}
+  .brand .dot{width:8px;height:8px;border-radius:50%;background:var(--brand2);
+    box-shadow:0 0 0 3px rgba(4,180,156,.28);flex:0 0 auto}
+  .brand .sub{font-weight:400;font-size:11px;color:#9fd8cd;margin-left:auto;white-space:nowrap}
+  .searchbox{position:relative;display:flex;align-items:center;gap:8px}
+  .searchbox input{flex:1;min-width:0;border:none;outline:none;border-radius:10px;
+    padding:11px 34px 11px 36px;font-size:15px;background:#fff;color:var(--ink)}
+  .searchbox .ico{position:absolute;left:11px;font-size:14px;color:#8aa39d}
+  .searchbox .clr{position:absolute;right:8px;border:none;background:#eef3f2;color:#5b6b68;
+    width:22px;height:22px;border-radius:50%;font-size:13px;line-height:1;cursor:pointer;display:none}
+  .chips{display:flex;gap:7px;margin-top:9px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;border:1px solid rgba(255,255,255,.28);color:#d6f2eb;background:rgba(255,255,255,.08);
+    padding:5px 11px;border-radius:999px;font-size:12.5px;cursor:pointer;white-space:nowrap}
+  .chip.on{background:var(--brand2);border-color:var(--brand2);color:#03302b;font-weight:600}
+
+  main{padding:12px 12px 0}
+  .hint{font-size:12px;color:var(--ink2);padding:2px 4px 10px}
+  .hint b{color:var(--brand)}
+
+  .card{background:var(--card);border-radius:14px;padding:12px 13px;margin-bottom:10px;
+    border:1px solid var(--line);box-shadow:0 1px 2px rgba(16,32,29,.04);position:relative}
+  .card.changed{border-left:3px solid var(--warn);padding-left:11px}
+  .r1{display:flex;align-items:flex-start;gap:8px}
+  .model{font-size:15.5px;font-weight:700;line-height:1.32;word-break:break-all;flex:1;min-width:0;cursor:pointer}
+  .badge{flex:0 0 auto;font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;border:1px solid transparent}
+  .badge.li{color:var(--li);background:#e6f5f2;border-color:#bfe6df}
+  .badge.na{color:var(--na);background:#fdf3e0;border-color:#f2dcb4}
+
+  .kv{display:flex;gap:8px;margin-top:9px;font-size:13.5px;line-height:1.5}
+  .kv .k{flex:0 0 62px;color:var(--ink2);font-size:12.5px;padding-top:1px}
+  .kv .v{flex:1;min-width:0;word-break:break-all;font-weight:600;cursor:pointer}
+  .kv .v.muted{color:#9aa5a2;font-weight:500;cursor:default}
+
+  .foils{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}
+  .foil{background:var(--soft);border-radius:9px;padding:6px 9px}
+  .foil .fk{font-size:11px;color:var(--ink2);display:block;margin-bottom:2px}
+  .foil .fv{font-size:13px;font-weight:600;word-break:break-all}
+
+  .meta{margin-top:9px;font-size:11.5px;color:#8b9995;display:flex;gap:10px;flex-wrap:wrap}
+  .note{margin-top:9px;padding-top:8px;border-top:1px dashed var(--line);
+    font-size:12px;color:var(--ink2);line-height:1.55;word-break:break-all}
+  .note.warnnote{color:var(--warn)}
+  .note .lab{font-weight:600}
+
+  .empty{background:#fff;border:1px dashed #cfd8d5;border-radius:14px;padding:22px 16px;
+    text-align:center;color:var(--ink2);font-size:13.5px;line-height:1.7}
+  .empty b{color:var(--ink)}
+
+  details.rules{background:#fff;border:1px solid var(--line);border-radius:14px;margin:6px 0 0;padding:0 13px}
+  details.rules summary{list-style:none;cursor:pointer;padding:13px 0;font-size:14px;font-weight:600;
+    display:flex;align-items:center;gap:8px;color:var(--brand)}
+  details.rules summary::-webkit-details-marker{display:none}
+  details.rules summary .arw{margin-left:auto;color:#9aa5a2;font-size:12px;transition:transform .2s}
+  details.rules[open] summary .arw{transform:rotate(90deg)}
+  .rtable{width:100%;border-collapse:collapse;font-size:12.5px;margin:2px 0 12px}
+  .rtable th,.rtable td{border-bottom:1px solid var(--line);padding:7px 5px;text-align:left;vertical-align:top}
+  .rtable th{color:var(--ink2);font-weight:600;background:#fafcfb}
+  .rtable td.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;font-weight:600;white-space:nowrap}
+  .rtable td.num{color:var(--ink2);text-align:right;white-space:nowrap}
+  .rnote{font-size:12px;color:var(--ink2);line-height:1.65;padding-bottom:14px}
+  .rnote b{color:var(--ink)}
+
+  footer{text-align:center;font-size:11px;color:#9aa5a2;padding:16px 14px 8px;line-height:1.75}
+  .totop{position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));width:40px;height:40px;
+    border-radius:50%;border:none;background:rgba(14,59,54,.88);color:#fff;font-size:15px;
+    display:none;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.18);z-index:30}
+  .toast{position:fixed;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(8px);
+    background:rgba(20,35,32,.92);color:#fff;font-size:12.5px;padding:8px 14px;border-radius:999px;
+    opacity:0;pointer-events:none;transition:.22s;z-index:40;max-width:88vw;text-align:center}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* 视图切换 */
+  .seg{display:flex;background:#e7eeec;border-radius:11px;padding:3px;margin:0 0 11px}
+  .seg button{flex:1;border:none;background:transparent;padding:8px 2px;font-size:12.5px;border-radius:9px;
+    color:#61716d;cursor:pointer;font-weight:600;font-family:inherit;white-space:nowrap}
+  .seg button.on{background:#fff;color:var(--brand);box-shadow:0 1px 3px rgba(16,32,29,.12)}
+  .seg.sub{margin-bottom:9px;background:#eef3f2}
+  .seg.sub button{font-size:12px;padding:7px 2px;font-weight:500}
+  .seg.sub button.on{font-weight:700}
+
+  /* 前缀卡 */
+  .pcard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 13px;margin-bottom:10px;
+    box-shadow:0 1px 2px rgba(16,32,29,.04);cursor:pointer}
+  .phead{display:flex;align-items:center;gap:8px;margin-bottom:2px}
+  .pname{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:17px;font-weight:700;
+    letter-spacing:.5px;color:var(--brand)}
+  .pcount{font-size:12px;color:var(--ink2)}
+  .phead .badge{margin-left:auto}
+  .psec{margin-top:10px}
+  .ptitle{font-size:11.5px;color:var(--ink2);letter-spacing:.4px}
+  .prow{margin-top:6px}
+  .ptop{display:flex;align-items:baseline;gap:6px;font-size:12.5px;line-height:1.35}
+  .ptop .pn{flex:1;min-width:0;font-weight:600;word-break:break-all}
+  .ptop .pd{flex:0 0 auto;color:var(--ink2);font-size:11.5px;font-variant-numeric:tabular-nums}
+  .bar{height:5px;background:#eef3f2;border-radius:3px;overflow:hidden;margin-top:4px}
+  .bar i{display:block;height:100%;background:var(--brand2);border-radius:3px}
+  .prow.neg .bar i{background:#7bb8ad}
+  .psum{margin-top:11px;padding-top:9px;border-top:1px dashed var(--line);font-size:12px;
+    color:var(--ink2);line-height:1.6}
+  .psum b{color:var(--ink);font-weight:600}
+  .pmore{margin-top:8px;font-size:12px;color:var(--brand2);font-weight:600}
+  .fam{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px;align-items:center}
+  .fam .fl{font-size:11px;color:var(--ink2);margin-right:2px}
+  .fam span.fv2{font-size:11.5px;padding:3px 8px;border-radius:7px;background:#eef6f4;
+    color:#0f766e;font-weight:600;border:1px solid #d5ece6}
+
+  /* 实测：尺寸 / 重量 / 内阻 */
+  .spec{margin-top:10px;border:1px solid #d7ebe5;background:#f2faf8;border-radius:10px;padding:8px 9px 7px}
+  .spec .sh{display:flex;align-items:center;gap:6px;font-size:10.5px;color:#0f766e;font-weight:700;
+    letter-spacing:.3px;margin-bottom:6px}
+  .spec .sh .tag{margin-left:auto;background:#d9f0ea;color:#0f766e;border-radius:5px;padding:1px 6px;font-weight:600;letter-spacing:0}
+  .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:5px 8px}
+  .sitem{min-width:0}
+  .sitem .sk{display:block;font-size:10.5px;color:#7f908c;line-height:1.35}
+  .sitem .sv{display:block;font-size:13.5px;font-weight:700;color:#0e3b36;line-height:1.4;
+    font-variant-numeric:tabular-nums;word-break:break-all}
+  .sitem .sv small{font-weight:500;color:#7f908c;font-size:10.5px}
+  .sitem.wide{grid-column:1 / -1}
+  .smeta{margin-top:6px;padding-top:6px;border-top:1px dashed #d8e9e4;font-size:10.5px;color:#8b9995;
+    display:flex;gap:9px;flex-wrap:wrap}
+  .snone{margin-top:8px;font-size:11px;color:#a3b0ac;line-height:1.5}
+  .seg.four button{font-size:11.5px}
+
+/* ===== 分容容量分布块 ===== */
+.capbox{margin-top:10px;padding:9px 10px 8px;border:1px solid #dcebe5;border-radius:12px;
+  background:linear-gradient(180deg,#f6fbf9,#fff)}
+.chd{display:flex;align-items:center;gap:6px}
+.chd .clab{font-size:11.5px;font-weight:600;color:var(--li);letter-spacing:.2px}
+.chd .ccv{margin-left:auto;font-size:11px;font-weight:600;padding:1.5px 8px;border-radius:999px;
+  border:1px solid transparent;font-variant-numeric:tabular-nums}
+.chd .ccv.ok{color:#0f766e;background:#e3f6f1;border-color:#b9e7dc}
+.chd .ccv.mid{color:#a16207;background:#fdf6e3;border-color:#f0ddaa}
+.chd .ccv.bad{color:#b91c1c;background:#fdecec;border-color:#f5c2c2}
+.cnum{display:flex;align-items:baseline;gap:5px;margin-top:5px}
+.cnum .cbig{font-size:20px;font-weight:700;color:#123f39;letter-spacing:.3px;font-variant-numeric:tabular-nums}
+.cnum .cu{font-size:11px;color:#5b6b68}
+.cnum .csd{font-size:11.5px;color:#5b6b68;margin-left:2px}
+.cnum .cnd{font-size:11px;color:#7b8b88;margin-left:auto}
+.cbars{display:flex;align-items:flex-end;gap:2px;height:34px;margin-top:7px;padding-bottom:1px;
+  border-bottom:1px solid #e3efe9}
+.cbars i{flex:1;background:#8ed6c6;border-radius:2px 2px 0 0;display:block}
+.cbars i:nth-child(n+7):nth-child(-n+11){background:#5cc0ab}
+.cft{display:flex;justify-content:space-between;gap:8px;margin-top:5px;font-size:10.5px;
+  color:#6b7b78;font-variant-numeric:tabular-nums}
+.cft2{margin-top:3px;font-size:10.5px;color:#6b7b78}
+.cft2 .crate{color:var(--li);font-weight:600}
+@media (max-width:360px){.cft{flex-direction:column;gap:1px}}
+
+.spec.erf{background:#f7faf8;border-color:#e2e9e6}
+.spec.erf .sh{color:#3f5a54}
+.spec.erf .sh .tag{background:#e8eeeb;color:#4a635d}
+.smeta .bad{color:#b45309;font-weight:600}
+
+.spec.inj{background:#f5f9fb;border-color:#dde8ee}
+.spec.inj .sh{color:#2c5f75}
+.spec.inj .sh .tag{background:#e4eef4;color:#33657a}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand"><span class="dot"></span><span>电芯数据 · 体系速查</span><span class="sub">体系 · 尺寸实测</span></div>
+  <div class="searchbox">
+    <span class="ico">🔍</span>
+    <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="型号/容量/倍率/体系/尺寸，如 85112170、25000、LCO-13">
+    <button class="clr" id="clr" aria-label="清空">✕</button>
+  </div>
+  <div class="chips" id="chips"></div>
+</header>
+
+<div class="wrap">
+<main>
+  <div class="seg four" id="seg">
+    <button data-v="models" class="on"><span>按型号查</span></button>
+    <button data-v="spec"><span>尺寸实测</span></button>
+    <button data-v="prefix"><span>按前缀</span></button>
+    <button data-v="pairs"><span>体系搭配</span></button>
+  </div>
+  <div class="hint" id="hint"></div>
+  <section id="list"></section>
+  <section id="specs" hidden></section>
+  <section id="prefixes" hidden></section>
+  <section id="pairs" hidden>
+    <div class="seg sub" id="subseg">
+      <button data-p="pos" class="on"><span>按正极查负极</span></button>
+      <button data-p="neg"><span>按负极查正极</span></button>
+    </div>
+    <div id="pairlist"></div>
+  </section>
+
+  <details class="rules" id="rules">
+    <summary><span>型号前缀规律速查</span> <span class="arw">▶</span></summary>
+    <table class="rtable">
+      <thead><tr><th>位置</th><th>含义</th></tr></thead>
+      <tbody>
+        <tr><td><span>第 1 位 P</span></td><td><span>电芯/产品代号，全部型号一致</span></td></tr>
+        <tr><td><span>第 2 位</span></td><td><span><b>L</b> = 锂离子体系；<b>N</b> = 钠离子体系</span></td></tr>
+        <tr><td><span>第 3 位</span></td><td><span>圈定正极家族，负极随之配套（见下表）</span></td></tr>
+        <tr><td><span>后面数字</span></td><td><span>尺寸（厚×宽×长），与体系无关，同尺寸可换体系</span></td></tr>
+        <tr><td><span>括号内容</span></td><td><span>额定容量 mAh + 倍率 C，同尺寸不同容量归属同一型号写法</span></td></tr>
+      </tbody>
+    </table>
+    <div class="rnote">
+      <b>用法：</b><span>拿新型号先看第 2、3 位定方向，再切到「按前缀看体系」看这类型号实际用过的正负极，最后在「按型号查」确认具体牌号。</span><br>
+      <b>注意：</b><span>前缀只是命名规律，不是强制规则：同一型号会因换料出现多套体系（本页 27 个型号标了「体系变更」），以卡片里的「变更轨迹」和最新牌号为准；字母大小写不影响含义。</span><br>
+      <b>实测：</b><span>「尺寸实测」页来自《1.2-总表（原始数据）12.25》，35 个型号、46 批、1433 只逐只读数，显示的是头/中/尾厚、宽、高、重量、内阻的平均值；同型号多批会合并统计。</span><br>
+      <b>数据：</b><span>体系信息来自《2026年制片车间生产》42 张月/产线表 1346 条批次记录，已剔除「停投」行与残缺型号。</span>
+    </div>
+  </details>
+</main>
+
+<footer>
+  <span>制片车间型号体系速查 · <span id="cnt"></span> 个型号</span><br>
+  <span>体系：2026年制片车间生产（1–12 月，全自动 / 半自动 / 叠片 / 6F）</span><br>
+  <span>实测：1.2-总表（原始数据）12.25 · 1433 只读数</span>
+</footer>
+</div>
+
+<button class="totop" id="totop" aria-label="回到顶部">↑</button>
+<div class="toast" id="toast"></div>
+
+<script>
+const DATA = [{"m":"PLC10248145(12500mAh)5C","t":"li","p":"NCM-19-02","n":"C-11/C-16/C-23-01","al":"594*15","cu":"600*5","cnt":46,"cap":"12500","rate":"5C","pre":"PLC","chg":false,"mon":"十一月","first":"九月"},{"m":"PLC10570170(25000mAh)7C","t":"li","p":"NCM-19-02","n":"C-11/C-16/C-23-01","al":"524*12","cu":"536*5","cnt":1,"cap":"25000","rate":"7C","pre":"PLC","chg":false,"mon":"十一月","first":"十一月"},{"m":"PLC10887187(30000mAh)5C","t":"li","p":"NCM-19-01","n":"C-11/C-16/C-19-01","al":"576*12","cu":"579*6","cnt":1,"cap":"30000","rate":"5C","pre":"PLC","chg":false,"mon":"四月","first":"四月"},{"m":"PLC10974170(22000mAh)7C","t":"li","p":"NCM-19-01","n":"C-11/C-16/C-19-01","al":"692*12","cu":"700*5","cnt":1,"cap":"22000","rate":"7C","pre":"PLC","chg":false,"mon":"四月","first":"四月"},{"m":"PLC1143126(7700mAh)20C","t":"li","p":"NCM-19-01","n":"C-11/C-16-03","al":"530*12","cu":"576*5","cnt":10,"cap":"7700","rate":"20C","pre":"PLC","chg":false,"mon":"七月","first":"七月"},{"m":"PLG1049155(9500mAh)15C","t":"li","p":"LCO-11-02","n":"C-11/C-16-03","al":"602*12","cu":"659*8","cnt":4,"cap":"9500","rate":"15C","pre":"PLG","chg":true,"mon":"十二月","first":"一月","hist":"LCO-11-02 / C-11/C-16-02 → LCO-11-02 / C-11/C-16-03"},{"m":"PLG1059156(10000mAh)25C","t":"li","p":"LCO-09-02","n":"C-16-01","al":"537*16","cu":"580*8","cnt":3,"cap":"10000","rate":"25C","pre":"PLG","chg":true,"mon":"十月","first":"七月","hist":"LCO-14-02 / C-16-01 → LCO-09-02 / C-16-01"},{"m":"PLG11243126(7000mAh)20C","t":"li","p":"LCO-15-02","n":"C-16-01","al":"576*12","cu":"623*8/637*8","cnt":1,"cap":"7000","rate":"20C","pre":"PLG","chg":false,"mon":"八月","first":"八月"},{"m":"PLG1174170(16000mAh)15C","t":"li","p":"LCO-09-02","n":"C-16-01","al":"576*12","cu":"659*8","cnt":5,"cap":"16000","rate":"15C","pre":"PLG","chg":true,"mon":"十月","first":"五月","hist":"LCO-09-02 / C-16-01 → LCO-09-02 / C-04/C-16-01"},{"m":"PLG1190190(22000mAh)15C","t":"li","p":"LCO-09-02","n":"C-04/C-16-01","al":"530*12","cu":"623*6","cnt":2,"cap":"22000","rate":"15C","pre":"PLG","chg":false,"mon":"九月","first":"九月"},{"m":"PLG5543126(4000mAh)20C","t":"li","p":"LCO-11-02","n":"C-11/C-16-03","al":"524*12","cu":"579*6","cnt":1,"cap":"4000","rate":"20C","pre":"PLG","chg":false,"mon":"四月","first":"四月"},{"m":"PLG6570140(6000mAh)25C","t":"li","p":"LCO-09-01","n":"C-21-01","al":"537*15/580*16","cu":"608*8","cnt":4,"cap":"6000","rate":"25C","pre":"PLG","chg":false,"mon":"八月","first":"一月"},{"m":"PLG704070(1500mAh)65C","t":"li","p":"LCO-09-02","n":"C-21-01","al":"537*16","cu":"580*8","cnt":1,"cap":"1500","rate":"65C","pre":"PLG","chg":false,"mon":"6F","first":"6F"},{"m":"PLG7050150(5000mAh)30C","t":"li","p":"LCO-09-02","n":"C-16-01","al":"520*16/537*16","cu":"576*5","cnt":2,"cap":"5000","rate":"30C","pre":"PLG","chg":true,"mon":"七月","first":"四月","hist":"LCO-15-02 / C-16-01 → LCO-09-02 / C-16-01"},{"m":"PLG8043126(4500mAh)35C","t":"li","p":"LCO-11-02","n":"C-11/C-16-03","al":"602*12","cu":"648*8/659*8","cnt":1,"cap":"4500","rate":"35C","pre":"PLG","chg":false,"mon":"八月","first":"八月"},{"m":"PLG8050150(6200mAh)25C","t":"li","p":"LCO-15-02","n":"C-16-01","al":"530*12","cu":"580*8","cnt":1,"cap":"6200","rate":"25C","pre":"PLG","chg":false,"mon":"四月","first":"四月"},{"m":"PLG8243126(4000mAh)35C","t":"li","p":"LCO-15-01","n":"C-21-01","al":"474*15","cu":"524*8","cnt":1,"cap":"4000","rate":"35C","pre":"PLG","chg":false,"mon":"八月","first":"八月"},{"m":"PLG8248145(5000mAh)35C","t":"li","p":"LCO-09-01","n":"C-16-01","al":"594*15","cu":"637*8","cnt":4,"cap":"5000","rate":"35C","pre":"PLG","chg":true,"mon":"十二月","first":"五月","hist":"LCO-14-01 / C-16-01 → LCO-09-01 / C-16-01"},{"m":"PLG8570120(8000mAh)20C","t":"li","p":"LCO-11-02","n":"C-11/C-16-03","al":"537*12","cu":"608*6","cnt":1,"cap":"8000","rate":"20C","pre":"PLG","chg":false,"mon":"二月","first":"二月"},{"m":"PLG8870170(12000mAh)20C","t":"li","p":"LCO-15-02","n":"C-16-01","al":"692*16","cu":"700*5","cnt":15,"cap":"12000","rate":"20C","pre":"PLG","chg":false,"mon":"四月","first":"三月"},{"m":"PLG9048145(6000mAh)35C","t":"li","p":"LCO-09-01","n":"C-16-01","al":"635*16","cu":"659*8","cnt":5,"cap":"6000","rate":"35C","pre":"PLG","chg":true,"mon":"九月","first":"一月","hist":"LCO-09-01 / C-16-01 → LCO-15-01 / C-16-01"},{"m":"PLG9059156(8000mAh)35C","t":"li","p":"LCO-09-02","n":"C-16-01","al":"576*15","cu":"637*8","cnt":2,"cap":"8000","rate":"35C","pre":"PLG","chg":true,"mon":"九月","first":"六月","hist":"LCO-14-02 / C-16-01 → LCO-09-02 / C-16-01"},{"m":"PLG9074170(12000mAh)20C","t":"li","p":"LCO-09-02","n":"C-16-01","al":"572*15","cu":"648*8","cnt":4,"cap":"12000","rate":"20C","pre":"PLG","chg":false,"mon":"六月","first":"一月"},{"m":"PLG9570120(10000mAh)20C","t":"li","p":"LCO-11-02","n":"C-11/C-16-03","al":"537*12","cu":"608*6","cnt":1,"cap":"10000","rate":"20C","pre":"PLG","chg":false,"mon":"二月","first":"二月"},{"m":"PLH1090190(22000mAh)15C","t":"li","p":"LCO-13-01","n":"C-11/C-16-03","al":"594*12","cu":"592*5","cnt":1,"cap":"22000","rate":"15C","pre":"PLH","chg":false,"mon":"十月","first":"十月"},{"m":"PLH11105212(36000mAh)10C","t":"li","p":"LCO-13-01","n":"C-11/C-16-03","al":"524*12","cu":"655*5","cnt":4,"cap":"36000","rate":"10C","pre":"PLH","chg":false,"mon":"一月","first":"一月"},{"m":"PLH5543126(4500mAh)20C","t":"li","p":"LCO-13-01","n":"C-11/C-16-03","al":"455*12","cu":"458*6","cnt":1,"cap":"4500","rate":"20C","pre":"PLH","chg":false,"mon":"四月","first":"四月"},{"m":"PLH85111166(24000mAh)5C","t":"li","p":"LCO-13-01","n":"C-11/C-16-03","al":"537*12","cu":"655/679*6","cnt":1,"cap":"24000","rate":"5C","pre":"PLH","chg":false,"mon":"四月","first":"四月"},{"m":"PLH8643126(6300mAh)20C","t":"li","p":"LCO-13-01","n":"C-11/C-16-03","al":"486*12","cu":"540*6","cnt":1,"cap":"6300","rate":"20C","pre":"PLH","chg":false,"mon":"四月","first":"四月"},{"m":"PLH8643126-6300-20C","t":"li","p":"LCO-13-01","n":"C-11/C-16-03","al":"486*12","cu":"540*6","cnt":1,"cap":"","rate":"","pre":"PLH","chg":false,"mon":"七月","first":"七月"},{"m":"PLH9574170(16000mAh)15C","t":"li","p":"LCO-13-01","n":"C-11/C-16-03","al":"594*12","cu":"648*5","cnt":2,"cap":"16000","rate":"15C","pre":"PLH","chg":false,"mon":"十一月","first":"四月"},{"m":"PLh1143126(7500mAh)25C","t":"li","p":"LCO-13-01","n":"C-11/C-16-03","al":"602*12","cu":"659*8","cnt":19,"cap":"7500","rate":"25C","pre":"PLH","chg":false,"mon":"六月","first":"三月","alt":"PLH1143126(7500mAh)25C"},{"m":"PLN10243126(5300mAh)25C","t":"li","p":"NCM-02-04","n":"C-21-01","al":"530*12","cu":"576*5","cnt":1,"cap":"5300","rate":"25C","pre":"PLN","chg":false,"mon":"八月","first":"八月"},{"m":"PLN1043126(7000mAh)20C","t":"li","p":"NCM-09-01","n":"C-11/C-16-02","al":"530*12","cu":"579*6","cnt":1,"cap":"7000","rate":"20C","pre":"PLN","chg":false,"mon":"三月","first":"三月"},{"m":"PLN1067102(5200mAh)60C","t":"li","p":"NCM-14-01","n":"C-24-01","al":"592*15","cu":"655*5","cnt":6,"cap":"5200","rate":"60C","pre":"PLN","chg":false,"mon":"八月","first":"八月","alt":"PLN1067102(5200mAh)60C"},{"m":"PLN1074158(21000mAh)3C","t":"li","p":"NCM-18","n":"C-11/C-16/C-23","al":"655*12","cu":"648*5","cnt":1,"cap":"21000","rate":"3C","pre":"PLN","chg":false,"mon":"一月","first":"一月"},{"m":"PLN10887187(30000mAh)5C","t":"li","p":"NCM-11-01","n":"C-11/C-16/C-19-01","al":"602*12","cu":"579*6","cnt":1,"cap":"30000","rate":"5C","pre":"PLN","chg":false,"mon":"十二月","first":"十二月"},{"m":"PLN10974170(22000mAh)5C","t":"li","p":"NCM-11","n":"C-11/C-16/C-19","al":"655*12","cu":"532*5","cnt":1,"cap":"22000","rate":"5C","pre":"PLN","chg":false,"mon":"一月","first":"一月"},{"m":"PLN1142126(6000mAh)20C","t":"li","p":"NCM-17-03","n":"C-21-01","al":"530*12","cu":"579*8/584*8/589*8","cnt":4,"cap":"6000","rate":"20C","pre":"PLN","chg":false,"mon":"九月","first":"四月"},{"m":"PLN11543126(8000mAh)20C","t":"li","p":"NCM-09-01","n":"C-17-01","al":"594*12","cu":"600*6","cnt":3,"cap":"8000","rate":"20C","pre":"PLN","chg":true,"mon":"四月","first":"一月","hist":"NCM-09 / C-17 → NCM-09-01 / C-17-01"},{"m":"PLN1190190(22000mAh)15C","t":"li","p":"NCM-07-03","n":"C-04/C-16-01","al":"530*12","cu":"627*5","cnt":1,"cap":"22000","rate":"15C","pre":"PLN","chg":false,"mon":"九月","first":"九月"},{"m":"PLN5642126(2600mAh)60C","t":"li","p":"NCM-07-03","n":"C-21-01","al":"576*12","cu":"608*8","cnt":1,"cap":"2600","rate":"60C","pre":"PLN","chg":false,"mon":"三月","first":"三月"},{"m":"PLN5643170(4000mAh)35C","t":"li","p":"NCM-07-03","n":"C-21-01","al":"530*12","cu":"584*8","cnt":1,"cap":"4000","rate":"35C","pre":"PLN","chg":false,"mon":"八月","first":"八月"},{"m":"PLN6067102(4000mAh)35C","t":"li","p":"NCM-07-03","n":"C-16-01","al":"576*12","cu":"648*6","cnt":3,"cap":"4000","rate":"35C","pre":"PLN","chg":false,"mon":"四月","first":"四月"},{"m":"PLN7543126(3300mAh)60C","t":"li","p":"NCM-07-03","n":"C-21-01","al":"530*12","cu":"579*6","cnt":2,"cap":"3300","rate":"60C","pre":"PLN","chg":false,"mon":"三月","first":"三月"},{"m":"PLN776888(3700mAh)60C","t":"li","p":"NCM-07-03","n":"C-21-01","al":"594*12","cu":"659*8","cnt":1,"cap":"3700","rate":"60C","pre":"PLN","chg":false,"mon":"十月","first":"十月"},{"m":"PLN7874170(16000mAh)10C","t":"li","p":"NCM-11-01","n":"C-11/C-16/C-19-01","al":"524*12","cu":"532*5","cnt":6,"cap":"16000","rate":"10C","pre":"PLN","chg":false,"mon":"十二月","first":"九月"},{"m":"PLN8048145(11000mAh)3C","t":"li","p":"NCM-18-01","n":"C-11/C-16/C-23-01","al":"594*12","cu":"600*5","cnt":3,"cap":"11000","rate":"3C","pre":"PLN","chg":false,"mon":"六月","first":"六月"},{"m":"PLN8259156(8000mAh)20C","t":"li","p":"NCM-07-03","n":"C-21-01","al":"572*15","cu":"648*5","cnt":2,"cap":"8000","rate":"20C","pre":"PLN","chg":true,"mon":"十一月","first":"八月","hist":"NCM-07-03 / C-12-01 → NCM-07-03 / C-21-01","alt":"PLN8259156(8000mAh)20C"},{"m":"PLN8643126(5000mAh)20C","t":"li","p":"NCM-07-03","n":"C-11/C-16-03","al":"486*12","cu":"550*5/576*5","cnt":2,"cap":"5000","rate":"20C","pre":"PLN","chg":true,"mon":"八月","first":"三月","hist":"NCM-07-03 / C-11/C-16-02 → NCM-07-03 / C-11/C-16-03"},{"m":"PLN9048145(6000mAh)35C","t":"li","p":"NCM-07-03","n":"C-21-01","al":"594*15","cu":"648*5","cnt":1,"cap":"6000","rate":"35C","pre":"PLN","chg":false,"mon":"一月","first":"一月"},{"m":"PLN9048145(6000mAh)60C","t":"li","p":"NCM-07-03","n":"C-21-01","al":"594*15","cu":"648*5","cnt":1,"cap":"6000","rate":"60C","pre":"PLN","chg":false,"mon":"三月","first":"三月"},{"m":"PLN9086139(21000mAh)3C","t":"li","p":"NCM-18-01","n":"C-11/C-16/C-23-01","al":"572*12","cu":"592*5","cnt":10,"cap":"21000","rate":"3C","pre":"PLN","chg":false,"mon":"十月","first":"九月"},{"m":"PLN9248145(6500mAh)20C","t":"li","p":"NCM-17-03","n":"C-21-01","al":"572*12","cu":"600*8","cnt":2,"cap":"6500","rate":"20C","pre":"PLN","chg":true,"mon":"九月","first":"六月","hist":"NCM-17-03 / C-13-01 → NCM-17-03 / C-21-01"},{"m":"PLN9643126(9500mAh)5C","t":"li","p":"NCM-11-01","n":"C-11/C-16/C-19","al":"526*12","cu":"550*5","cnt":19,"cap":"9500","rate":"5C","pre":"PLN","chg":true,"mon":"八月","first":"七月","hist":"NCM-11-01 / C-11/C-16/C-19-04 → NCM-11-01 / C-11/C-16/C-19"},{"m":"PLn4570140(4000mAh)60C","t":"li","p":"NCM-07-03","n":"C-21-01","al":"572*12","cu":"580*8","cnt":10,"cap":"4000","rate":"60C","pre":"PLN","chg":true,"mon":"十月","first":"五月","hist":"NCM-07-03 / C-21-01 → NCM-07-03 / C-13-01(替代料)"},{"m":"PLn6070140(5000mAh)60C","t":"li","p":"NCM-07-03","n":"C-21-01","al":"572*12","cu":"580*8","cnt":15,"cap":"5000","rate":"60C","pre":"PLN","chg":false,"mon":"十二月","first":"一月","alt":"PLN6070140(5000mAh)60C"},{"m":"PLn626888(3000mAh)60C","t":"li","p":"NCM-17-03","n":"C-21-02","al":"364*12","cu":"372*8","cnt":3,"cap":"3000","rate":"60C","pre":"PLN","chg":false,"mon":"九月","first":"九月"},{"m":"PLn6570140(6000mAh)35C","t":"li","p":"NCM-17-03","n":"C-21-01","al":"572*15","cu":"580*5","cnt":18,"cap":"6000","rate":"35C","pre":"PLN","chg":true,"mon":"十二月","first":"五月","hist":"NCM-07-03 / C-21-01 → NCM-17-03 / C-21-01"},{"m":"PLn9070140(8000mAh)35C","t":"li","p":"NCM-07-03","n":"C-21-01","al":"572*12","cu":"580*8","cnt":22,"cap":"8000","rate":"35C","pre":"PLN","chg":false,"mon":"十二月","first":"一月"},{"m":"PLQ10690190(20300mAh)20C","t":"li","p":"LCO-09/NCM-07-01","n":"C-16-01","al":"530*12","cu":"627*5","cnt":1,"cap":"20300","rate":"20C","pre":"PLQ","chg":false,"mon":"六月","first":"六月"},{"m":"PLQ9359156(10000mAh)20C","t":"li","p":"LCO-09/NCM-07-01","n":"C-16-01","al":"524*12","cu":"576*5","cnt":1,"cap":"10000","rate":"20C","pre":"PLQ","chg":false,"mon":"六月","first":"六月"},{"m":"PLR1059156(10000mAh)25C","t":"li","p":"LCO-09/NCM-17-02","n":"C-16-01","al":"602*12","cu":"648*5","cnt":8,"cap":"10000","rate":"25C","pre":"PLR","chg":true,"mon":"十一月","first":"六月","hist":"LCO-09/NCM-07-02 / C-16-01 → LCO-09/NCM-17-02 / C-16-01"},{"m":"PLR1174170(16000mAh)15C","t":"li","p":"LCO-09/NCM-07-02","n":"C-16-01","al":"576*12","cu":"655*5","cnt":2,"cap":"16000","rate":"15C","pre":"PLR","chg":false,"mon":"九月","first":"六月"},{"m":"PLR7543126(3300mAh)35C","t":"li","p":"CO+N-11","n":"C-21-01","al":"432*15","cu":"480*6","cnt":2,"cap":"3300","rate":"35C","pre":"PLR","chg":false,"mon":"6F","first":"三月"},{"m":"PLR7843126(3700mAh)35C","t":"li","p":"CO+N-11","n":"C-21-01","al":"474*15","cu":"532*6","cnt":1,"cap":"3700","rate":"35C","pre":"PLR","chg":false,"mon":"6F","first":"6F"},{"m":"PLR8243126(4000mAh)35C","t":"li","p":"CO+N-11","n":"C-21-01","al":"474*15","cu":"532*6","cnt":6,"cap":"4000","rate":"35C","pre":"PLR","chg":true,"mon":"6F","first":"十月","hist":"LCO-09/NCM-07-02 / C-21-01 → CO+N-11 / C-21-01","alt":"PLR8243126(4000mAh)35C"},{"m":"PLR8248145(5000mAh)35C","t":"li","p":"LCO-09/NCM-17-02","n":"C-21-01","al":"","cu":"","cnt":1,"cap":"5000","rate":"35C","pre":"PLR","chg":false,"mon":"六月","first":"六月"},{"m":"PLR8644145(5000mAh)35C","t":"li","p":"LCO-09/NCM-02-02","n":"C-21-01","al":"537*15","cu":"592*6","cnt":10,"cap":"5000","rate":"35C","pre":"PLR","chg":true,"mon":"九月","first":"二月","hist":"CO+N-11 / C-21-01 → LCO-15/NCM-07-02 / C-21-01 → LCO-09/NCM-07-02 / C-21-01 → LCO-14/NCM-07-02 / C-21-01 → LCO-09/NCM-02-02 / C-21-01 → LCO-09/NCM-02-02 / —"},{"m":"PLR9048145(6000mAh)35C","t":"li","p":"LCO-09/NCM-17-02","n":"C-21-01","al":"598*15","cu":"650*6","cnt":10,"cap":"6000","rate":"35C","pre":"PLR","chg":true,"mon":"九月","first":"二月","hist":"CO+N-11 / C-21-01 → LCO-09/NCM-07-02 / C-21-01 → LCO-14/NCM-07-02 / — → LCO-15/NCM-07-02 / C-21-01 → LCO-09/NCM-17-02 / C-21-01"},{"m":"PLR9059156(8000mAh)35C","t":"li","p":"LCO-09/NCM-17-02","n":"C-16-01","al":"572*15","cu":"655*5","cnt":5,"cap":"8000","rate":"35C","pre":"PLR","chg":false,"mon":"十月","first":"六月"},{"m":"PLR9074170(12000mAh)20C","t":"li","p":"","n":"C-21-01","al":"","cu":"","cnt":1,"cap":"12000","rate":"20C","pre":"PLR","chg":false,"mon":"六月","first":"六月","note":"原表正极体系栏填的是「0」，疑为漏填或误填，建议核对工艺卡"},{"m":"PLR9359156(10000mAh)15C","t":"li","p":"LCO-09/NCM-07-02","n":"C-16-01","al":"","cu":"","cnt":1,"cap":"10000","rate":"15C","pre":"PLR","chg":false,"mon":"六月","first":"六月"},{"m":"PLS1049155(9500mAh)15C","t":"li","p":"LCO-11/NCM-07-01","n":"C-11/C-16-03","al":"602*12","cu":"655*8","cnt":8,"cap":"9500","rate":"15C","pre":"PLS","chg":true,"mon":"五月","first":"四月","hist":"LCO-11/NCM-07-01 / C-11/C-16-02 → LCO-11/NCM-07-01 / C-11/C-16-03"},{"m":"PLS1059156(10000mAh)25C","t":"li","p":"LCO-09/NCM-07-01","n":"C-16-01","al":"518*16","cu":"576*5","cnt":1,"cap":"10000","rate":"25C","pre":"PLS","chg":false,"mon":"三月","first":"三月"},{"m":"PLS1148117(9000mAh)5C","t":"li","p":"LCO-11/NCM-07-01","n":"C-11/C-16-03","al":"576*12","cu":"637*5","cnt":78,"cap":"9000","rate":"5C","pre":"PLS","chg":true,"mon":"六月","first":"一月","hist":"LCO-11/NCM-07-01 / C-11/C-16-03 → LCO-11/NCM-17 / C-11/C-16-03","alt":"PLs1148117(9000mAh)5C"},{"m":"PLS9059156(8000mAh)35C","t":"li","p":"LCO-15/NCM-07-01","n":"C-16-01","al":"635*16","cu":"648*5","cnt":4,"cap":"8000","rate":"35C","pre":"PLS","chg":false,"mon":"四月","first":"四月"},{"m":"PLS9074170(12000mAh)20C","t":"li","p":"LCO-09/NCM-07-01","n":"C-21-01","al":"576*12","cu":"648*5","cnt":2,"cap":"12000","rate":"20C","pre":"PLS","chg":false,"mon":"三月","first":"三月"},{"m":"PLT7574170(12000mAh)15C","t":"li","p":"LCO-13/NCM-19-01","n":"C-11/C-16-03","al":"594*12","cu":"648*5","cnt":10,"cap":"12000","rate":"15C","pre":"PLT","chg":false,"mon":"十月","first":"六月"},{"m":"PLT80110165(24000mAh)5C","t":"li","p":"LCO-13/NCM-19-01","n":"C-11/C-16-03","al":"537*12","cu":"655*5/700*5","cnt":120,"cap":"24000","rate":"5C","pre":"PLT","chg":true,"mon":"九月","first":"一月","hist":"CO+N-09 / C-11/C-16-03 → — / C-11/C-16-03 → LCO-13/NCM-19-01 / C-11/C-16-03"},{"m":"PLT85112170(25000mAh)5C","t":"li","p":"LCO-18/NCM-19-01","n":"C-11/C-16-03","al":"537*12","cu":"655*5","cnt":44,"cap":"25000","rate":"5C","pre":"PLT","chg":true,"mon":"十二月","first":"十月","hist":"LCO-13/NCM-19-01 / C-11/C-16-03 → LCO-18/NCM-19-01 / C-11/C-16-03"},{"m":"PLt11444126(8800mAh)15C","t":"li","p":"LCO-13/NCM-19-01","n":"C-11/C-16-03","al":"524*12","cu":"532*5","cnt":29,"cap":"8800","rate":"15C","pre":"PLT","chg":false,"mon":"十一月","first":"十月","alt":"PLT11444126(8800mAh)15C"},{"m":"PLt11543126(8500mAh)15C","t":"li","p":"CO+N-09","n":"C-11/C-16-03","al":"530*12","cu":"576*5","cnt":73,"cap":"8500","rate":"15C","pre":"PLT","chg":true,"mon":"八月","first":"一月","hist":"CO+N-09 / C-11/C-16-03 → LCO-13/NCM-19-01 / C-11/C-16-03","alt":"PLT11543126(8500mAh)15C"},{"m":"PLU1049155(9500mAh)20C","t":"li","p":"LCO-13/NCM-19","n":"C-11/C-16-03","al":"602*12","cu":"655*5","cnt":1,"cap":"9500","rate":"20C","pre":"PLU","chg":false,"mon":"六月","first":"六月"},{"m":"PLU1143126(7500mAh)25C","t":"li","p":"LCO-13/NCM-19-02","n":"C-11/C-16-03","al":"602*12","cu":"655*5","cnt":85,"cap":"7500","rate":"25C","pre":"PLU","chg":false,"mon":"九月","first":"六月","alt":"PLu1143126(7500mAh)25C"},{"m":"PLU7574170(12000mAh)15C","t":"li","p":"CO+N-10","n":"C-11/C-16-03","al":"594*12","cu":"648*5","cnt":5,"cap":"12000","rate":"15C","pre":"PLU","chg":false,"mon":"一月","first":"一月"},{"m":"PLU8359156(9000mAh)25C","t":"li","p":"LCO-13/NCM-19-02","n":"C-11/C-16-03","al":"","cu":"","cnt":1,"cap":"9000","rate":"25C","pre":"PLU","chg":false,"mon":"六月","first":"六月"},{"m":"PLU9574170(16000mAh)15C","t":"li","p":"LCO-18/NCM-19-02","n":"C-11/C-16-03","al":"602*12","cu":"648*5","cnt":2,"cap":"16000","rate":"15C","pre":"PLU","chg":true,"mon":"十二月","first":"九月","hist":"LCO-13/NCM-19-02 / C-11/C-16-03 → LCO-18/NCM-19-02 / C-11/C-16-03"},{"m":"PLw1143126(7500mAh)25C","t":"li","p":"LCO-13/NCM-19-03","n":"C-11/C-16-03","al":"602*12","cu":"648*5","cnt":37,"cap":"7500","rate":"25C","pre":"PLW","chg":false,"mon":"6F","first":"三月","alt":"PLW1143126(7500mAh)25C"},{"m":"PLZ8559156(10000mAh)20C","t":"li","p":"LCO-13/NCM-19-04","n":"C-11/C-16-03","al":"635*12","cu":"648*5","cnt":44,"cap":"10000","rate":"20C","pre":"PLZ","chg":true,"mon":"6F","first":"四月","hist":"LCO-13/NCM-19-04 / C-11/C-16-03 → LCO-18/NCM-19-04 / C-11/C-16-03","alt":"PLZ8559156(10000mAh)20C"},{"m":"PNL1267102(4000mAh)40C","t":"na","p":"Na-01-03","n":"YT-05-02","al":"518*16","cu":"584*16","cnt":5,"cap":"4000","rate":"40C","pre":"PNL","chg":false,"mon":"十月","first":"十月"},{"m":"PNL1270140(6000mAh)40C","t":"na","p":"Na-01-03","n":"YT-05-02","al":"536*16","cu":"612*16","cnt":5,"cap":"6000","rate":"40C","pre":"PNL","chg":false,"mon":"十一月","first":"十月"},{"m":"PNL6570140(3300mAh)40C","t":"na","p":"Na-01-03","n":"YT-05-02","al":"472*16","cu":"558*16","cnt":34,"cap":"3300","rate":"40C","pre":"PNL","chg":true,"mon":"十二月","first":"五月","hist":"NA-01 / YT-03-03 → Na-01-03 / YT-05-02"},{"m":"PNL9570140(4800mAh)40C","t":"na","p":"Na-01-03","n":"YT-05-02","al":"536*16","cu":"612*16","cnt":4,"cap":"4800","rate":"40C","pre":"PNL","chg":false,"mon":"十月","first":"十月"},{"m":"PNP6570140(2600mAh)40C","t":"na","p":"NFPP-01-03","n":"YT-05-02","al":"472*16","cu":"558*16","cnt":24,"cap":"2600","rate":"40C","pre":"PNP","chg":true,"mon":"十一月","first":"三月","hist":"NFPP-01-01 / YT-01 → NFPP-01-03 / YT-05-02"},{"m":"PNP956888(2350mAh)40C","t":"na","p":"NFPP-01-01","n":"YT-01","al":"584*16(高比表)","cu":"655*16(高比表)","cnt":1,"cap":"2350","rate":"40C","pre":"PNP","chg":false,"mon":"五月","first":"五月"}];
+
+const SPEC={"plc11343126(8300mah)15c":{"m":"PLC11343126(8300mAh)15C","h":10.61,"md":null,"t":null,"th":10.61,"w":41.72,"ht":125.57,"wt":122.95,"ir":null,"n":30,"b":1,"d":"2025-12","code":""},"plc80110165(24000mah)5c":{"m":"PLC80110165(24000mAh)5C","h":8.34,"md":8.41,"t":8.36,"th":8.37,"w":110.34,"ht":165.17,"wt":335.94,"ir":null,"n":30,"b":1,"d":"2025-10","code":"253"},"plg10590190(20000mah)20c":{"m":"PLG10590190(20000mAh)20C","h":9.38,"md":9.41,"t":9.42,"th":9.4,"w":90.05,"ht":190.33,"wt":375.36,"ir":0.45,"n":30,"b":1,"d":"2025-10","code":"D037"},"plg1248165(11200mah)20c":{"m":"PLG1248165(11200mAh)20c","h":11.3,"md":11.21,"t":11.24,"th":11.25,"w":47.64,"ht":164.87,"wt":274.67,"ir":null,"n":30,"b":1,"d":"2025-07","code":"247"},"plg7843126(4200mah)25c":{"m":"PLG7843126(4200mAh)25C","h":7.3,"md":7.2,"t":7.15,"th":7.22,"w":41.63,"ht":125.71,"wt":92.01,"ir":1.48,"n":30,"b":1,"d":"2025-07","code":"216/36216"},"plh10274170(18000mah)15c":{"m":"PLH10274170(18000mAh)15C","h":9.48,"md":9.48,"t":9.49,"th":9.48,"w":73.71,"ht":170.36,"wt":281.42,"ir":null,"n":30,"b":1,"d":"2025-10","code":""},"plh10543126(8400mah)10c":{"m":"PLH10543126(8400mAh)10C","h":9.8,"md":9.8,"t":9.81,"th":9.81,"w":42.48,"ht":125.57,"wt":120.7,"ir":1.26,"n":30,"b":1,"d":"2025-07","code":"233/Z006/36233"},"plh1143126(7500mah)25c":{"m":"PLH1143126(7500mAh)25C","h":9.64,"md":9.71,"t":9.7,"th":9.68,"w":43.89,"ht":126.1,"wt":118.73,"ir":1.11,"n":60,"b":2,"d":"","code":"220/Z005/36220"},"plh11574170(20000mah)15c":{"m":"PLH11574170(20000mAh)15C","h":10.46,"md":10.5,"t":10.53,"th":10.5,"w":73.83,"ht":170.41,"wt":312.65,"ir":null,"n":30,"b":1,"d":"2025-10","code":""},"plh4064140(4500mah)20c":{"m":"PLH4064140(4500mAh)20C","h":3.73,"md":3.71,"t":3.68,"th":3.71,"w":63.41,"ht":139.32,"wt":71.66,"ir":null,"n":30,"b":1,"d":"2025-10","code":""},"plh5643126(4750mah)15c":{"m":"PLH5643126(4750mAh)15C","h":5.42,"md":5.44,"t":5.41,"th":5.42,"w":42.95,"ht":125.88,"wt":69.95,"ir":1.95,"n":90,"b":3,"d":"2025-12","code":"D014/D36014"},"plh5944126(4900mah)15c":{"m":"PLH5944126(4900mAh)15C","h":6.39,"md":6.38,"t":6.31,"th":6.36,"w":43.2,"ht":125.83,"wt":82.07,"ir":1.84,"n":156,"b":4,"d":"2025-12","code":"D025/D36025"},"plh643496(2200mah)15c":{"m":"PLH643496(2200mAh)15C","h":5.74,"md":5.74,"t":5.74,"th":5.74,"w":33.2,"ht":95.63,"wt":40.23,"ir":null,"n":30,"b":1,"d":"2025-08","code":""},"plh8274170(14000mah)15c":{"m":"PLH8274170(14000mAh)15C","h":7.69,"md":7.69,"t":7.66,"th":7.68,"w":73.8,"ht":170.37,"wt":226.34,"ir":null,"n":30,"b":1,"d":"2025-10","code":"6014"},"plh9574170(16000mah)15c":{"m":"PLH9574170(16000mAh)15C","h":8.93,"md":8.97,"t":9.0,"th":8.97,"w":73.53,"ht":169.97,"wt":258.86,"ir":null,"n":30,"b":1,"d":"2025-10","code":"D016"},"pln1067102(5200mah)60c":{"m":"PLN1067102(5200mAh)60C","h":8.86,"md":8.94,"t":8.89,"th":8.9,"w":65.51,"ht":101.27,"wt":134.68,"ir":null,"n":30,"b":1,"d":"2025-10","code":""},"pln1143126(7500mah)25c(方案1)":{"m":"PLN1143126(7500mAh)25C(方案1）","h":9.82,"md":10.11,"t":9.88,"th":9.94,"w":41.79,"ht":126.15,"wt":123.65,"ir":1.07,"n":30,"b":1,"d":"2025-10","code":""},"pln1144126(11500mah)5c":{"m":"PLN1144126(11500mAh)5C","h":8.98,"md":9.02,"t":9.03,"th":9.01,"w":41.87,"ht":106.12,"wt":94.01,"ir":null,"n":60,"b":2,"d":"2025-09","code":"D36036"},"pln6067102(4000mah)35c":{"m":"PLN6067102(4000mAh)35C","h":5.5,"md":5.42,"t":5.43,"th":5.45,"w":65.54,"ht":101.66,"wt":78.86,"ir":1.24,"n":30,"b":1,"d":"2025-07","code":"226/36226"},"pln9043126(4500mah)35c":{"m":"PLN9043126(4500mAh)35C","h":8.18,"md":8.13,"t":8.09,"th":8.13,"w":42.03,"ht":125.52,"wt":96.17,"ir":1.51,"n":30,"b":1,"d":"2025-07","code":"146/36146"},"pln9248145(6500mah)20c":{"m":"PLN9248145(6500mAh)20C","h":8.35,"md":8.36,"t":8.28,"th":8.33,"w":47.06,"ht":143.96,"wt":127.22,"ir":1.19,"n":30,"b":1,"d":"2025-10","code":"157"},"pls1143126(7500mah)25c(方案2)":{"m":"PLS1143126(7500mAh)25C(方案2)","h":9.77,"md":9.91,"t":9.89,"th":9.86,"w":41.9,"ht":125.97,"wt":120.27,"ir":1.01,"n":30,"b":1,"d":"2025-10","code":"252"},"pls1143126(7500mah)25c(方案3)":{"m":"PLS1143126(7500mAh)25C(方案3)","h":9.96,"md":10.0,"t":9.96,"th":9.98,"w":42.27,"ht":125.43,"wt":122.52,"ir":1.2,"n":30,"b":1,"d":"2025-10","code":"252"},"pls1143126(7500mah)25c(方案4)":{"m":"PLS1143126(7500mAh)25C(方案4)","h":9.64,"md":9.96,"t":9.84,"th":9.81,"w":42.0,"ht":125.93,"wt":123.0,"ir":1.1,"n":30,"b":1,"d":"2025-10","code":"252"},"pls9048145(6000mah)35c":{"m":"PLS9048145（6000mAh）35c","h":8.12,"md":8.09,"t":8.01,"th":8.07,"w":47.39,"ht":144.55,"wt":127.3,"ir":0.85,"n":60,"b":2,"d":"2025-11","code":"251"},"plt80110165(24000mah)5c":{"m":"PLT 80110165(24000mAh)5C","h":8.53,"md":8.52,"t":8.52,"th":8.52,"w":110.28,"ht":166.09,"wt":354.02,"ir":null,"n":42,"b":1,"d":"2025-12","code":"262"},"ply1043126(5000mah70c":{"m":"PLY1043126(5000mAh70C","h":9.2,"md":9.21,"t":9.2,"th":9.2,"w":42.78,"ht":125.14,"wt":113.19,"ir":0.72,"n":30,"b":1,"d":"2025-10","code":"D038"},"ply554070(1300mah)120c":{"m":"PLY554070（1300mAh）120C","h":5.67,"md":5.69,"t":5.65,"th":5.67,"w":39.75,"ht":70.6,"wt":null,"ir":null,"n":30,"b":1,"d":"","code":"D6008"},"ply7548145(5000mah)70c":{"m":"PLY7548145(5000mAh)70C","h":6.9,"md":6.93,"t":6.94,"th":6.92,"w":47.91,"ht":144.88,"wt":109.73,"ir":null,"n":33,"b":1,"d":"2025-12","code":"D020/D36020"},"ply7943126(4000mah)70c":{"m":"PLY7943126(4000mAh)70C","h":7.5,"md":7.48,"t":7.48,"th":7.49,"w":42.43,"ht":126.2,"wt":90.68,"ir":null,"n":32,"b":1,"d":"2025-12","code":"D019/D36019"},"ply844070(2000mah)120c":{"m":"PLY844070(2000mAh)120C","h":8.05,"md":8.04,"t":8.05,"th":8.05,"w":39.05,"ht":70.32,"wt":46.91,"ir":null,"n":30,"b":1,"d":"2025-10","code":""},"plh11543126(8500mah)15c":{"m":"PLh11543126(8500mAh)15C","h":10.9,"md":10.89,"t":10.87,"th":10.89,"w":42.94,"ht":126.27,"wt":135.57,"ir":1.12,"n":90,"b":3,"d":"2025-08","code":"249/Z017/36249"},"pnl1270140(6000mah)40c":{"m":"PNL1270140（6000mAh）40C","h":11.29,"md":11.24,"t":11.23,"th":11.25,"w":69.83,"ht":140.2,"wt":196.92,"ir":null,"n":30,"b":1,"d":"2025-12","code":"254"},"pnp1070130(4000mah)40c":{"m":"PNP1070130（4000mAh）40C","h":9.98,"md":9.93,"t":9.88,"th":9.93,"w":67.77,"ht":129.23,"wt":147.37,"ir":null,"n":30,"b":1,"d":"2025-12","code":"257"},"pnp6570140(2600mah)40c":{"m":"PNP6570140(2600mAh)40C","h":5.95,"md":5.97,"t":5.99,"th":5.97,"w":68.7,"ht":139.98,"wt":98.24,"ir":null,"n":60,"b":2,"d":"2025-11","code":"250"}};
+const SPECLIST=[{"k":"plc11343126(8300mah)15c","m":"PLC11343126(8300mAh)15C","h":10.61,"md":null,"t":null,"th":10.61,"w":41.72,"ht":125.57,"wt":122.95,"ir":null,"n":30,"b":1,"d":"2025-12","code":""},{"k":"plc80110165(24000mah)5c","m":"PLC80110165(24000mAh)5C","h":8.34,"md":8.41,"t":8.36,"th":8.37,"w":110.34,"ht":165.17,"wt":335.94,"ir":null,"n":30,"b":1,"d":"2025-10","code":"253"},{"k":"plg10590190(20000mah)20c","m":"PLG10590190(20000mAh)20C","h":9.38,"md":9.41,"t":9.42,"th":9.4,"w":90.05,"ht":190.33,"wt":375.36,"ir":0.45,"n":30,"b":1,"d":"2025-10","code":"D037"},{"k":"plg1248165(11200mah)20c","m":"PLG1248165(11200mAh)20c","h":11.3,"md":11.21,"t":11.24,"th":11.25,"w":47.64,"ht":164.87,"wt":274.67,"ir":null,"n":30,"b":1,"d":"2025-07","code":"247"},{"k":"plg7843126(4200mah)25c","m":"PLG7843126(4200mAh)25C","h":7.3,"md":7.2,"t":7.15,"th":7.22,"w":41.63,"ht":125.71,"wt":92.01,"ir":1.48,"n":30,"b":1,"d":"2025-07","code":"216/36216"},{"k":"plh10274170(18000mah)15c","m":"PLH10274170(18000mAh)15C","h":9.48,"md":9.48,"t":9.49,"th":9.48,"w":73.71,"ht":170.36,"wt":281.42,"ir":null,"n":30,"b":1,"d":"2025-10","code":""},{"k":"plh10543126(8400mah)10c","m":"PLH10543126(8400mAh)10C","h":9.8,"md":9.8,"t":9.81,"th":9.81,"w":42.48,"ht":125.57,"wt":120.7,"ir":1.26,"n":30,"b":1,"d":"2025-07","code":"233/Z006/36233"},{"k":"plh1143126(7500mah)25c","m":"PLH1143126(7500mAh)25C","h":9.64,"md":9.71,"t":9.7,"th":9.68,"w":43.89,"ht":126.1,"wt":118.73,"ir":1.11,"n":60,"b":2,"d":"","code":"220/Z005/36220"},{"k":"plh11574170(20000mah)15c","m":"PLH11574170(20000mAh)15C","h":10.46,"md":10.5,"t":10.53,"th":10.5,"w":73.83,"ht":170.41,"wt":312.65,"ir":null,"n":30,"b":1,"d":"2025-10","code":""},{"k":"plh4064140(4500mah)20c","m":"PLH4064140(4500mAh)20C","h":3.73,"md":3.71,"t":3.68,"th":3.71,"w":63.41,"ht":139.32,"wt":71.66,"ir":null,"n":30,"b":1,"d":"2025-10","code":""},{"k":"plh5643126(4750mah)15c","m":"PLH5643126(4750mAh)15C","h":5.42,"md":5.44,"t":5.41,"th":5.42,"w":42.95,"ht":125.88,"wt":69.95,"ir":1.95,"n":90,"b":3,"d":"2025-12","code":"D014/D36014"},{"k":"plh5944126(4900mah)15c","m":"PLH5944126(4900mAh)15C","h":6.39,"md":6.38,"t":6.31,"th":6.36,"w":43.2,"ht":125.83,"wt":82.07,"ir":1.84,"n":156,"b":4,"d":"2025-12","code":"D025/D36025"},{"k":"plh643496(2200mah)15c","m":"PLH643496(2200mAh)15C","h":5.74,"md":5.74,"t":5.74,"th":5.74,"w":33.2,"ht":95.63,"wt":40.23,"ir":null,"n":30,"b":1,"d":"2025-08","code":""},{"k":"plh8274170(14000mah)15c","m":"PLH8274170(14000mAh)15C","h":7.69,"md":7.69,"t":7.66,"th":7.68,"w":73.8,"ht":170.37,"wt":226.34,"ir":null,"n":30,"b":1,"d":"2025-10","code":"6014"},{"k":"plh9574170(16000mah)15c","m":"PLH9574170(16000mAh)15C","h":8.93,"md":8.97,"t":9.0,"th":8.97,"w":73.53,"ht":169.97,"wt":258.86,"ir":null,"n":30,"b":1,"d":"2025-10","code":"D016"},{"k":"pln1067102(5200mah)60c","m":"PLN1067102(5200mAh)60C","h":8.86,"md":8.94,"t":8.89,"th":8.9,"w":65.51,"ht":101.27,"wt":134.68,"ir":null,"n":30,"b":1,"d":"2025-10","code":""},{"k":"pln1143126(7500mah)25c(方案1)","m":"PLN1143126(7500mAh)25C(方案1）","h":9.82,"md":10.11,"t":9.88,"th":9.94,"w":41.79,"ht":126.15,"wt":123.65,"ir":1.07,"n":30,"b":1,"d":"2025-10","code":""},{"k":"pln1144126(11500mah)5c","m":"PLN1144126(11500mAh)5C","h":8.98,"md":9.02,"t":9.03,"th":9.01,"w":41.87,"ht":106.12,"wt":94.01,"ir":null,"n":60,"b":2,"d":"2025-09","code":"D36036"},{"k":"pln6067102(4000mah)35c","m":"PLN6067102(4000mAh)35C","h":5.5,"md":5.42,"t":5.43,"th":5.45,"w":65.54,"ht":101.66,"wt":78.86,"ir":1.24,"n":30,"b":1,"d":"2025-07","code":"226/36226"},{"k":"pln9043126(4500mah)35c","m":"PLN9043126(4500mAh)35C","h":8.18,"md":8.13,"t":8.09,"th":8.13,"w":42.03,"ht":125.52,"wt":96.17,"ir":1.51,"n":30,"b":1,"d":"2025-07","code":"146/36146"},{"k":"pln9248145(6500mah)20c","m":"PLN9248145(6500mAh)20C","h":8.35,"md":8.36,"t":8.28,"th":8.33,"w":47.06,"ht":143.96,"wt":127.22,"ir":1.19,"n":30,"b":1,"d":"2025-10","code":"157"},{"k":"pls1143126(7500mah)25c(方案2)","m":"PLS1143126(7500mAh)25C(方案2)","h":9.77,"md":9.91,"t":9.89,"th":9.86,"w":41.9,"ht":125.97,"wt":120.27,"ir":1.01,"n":30,"b":1,"d":"2025-10","code":"252"},{"k":"pls1143126(7500mah)25c(方案3)","m":"PLS1143126(7500mAh)25C(方案3)","h":9.96,"md":10.0,"t":9.96,"th":9.98,"w":42.27,"ht":125.43,"wt":122.52,"ir":1.2,"n":30,"b":1,"d":"2025-10","code":"252"},{"k":"pls1143126(7500mah)25c(方案4)","m":"PLS1143126(7500mAh)25C(方案4)","h":9.64,"md":9.96,"t":9.84,"th":9.81,"w":42.0,"ht":125.93,"wt":123.0,"ir":1.1,"n":30,"b":1,"d":"2025-10","code":"252"},{"k":"pls9048145(6000mah)35c","m":"PLS9048145（6000mAh）35c","h":8.12,"md":8.09,"t":8.01,"th":8.07,"w":47.39,"ht":144.55,"wt":127.3,"ir":0.85,"n":60,"b":2,"d":"2025-11","code":"251"},{"k":"plt80110165(24000mah)5c","m":"PLT 80110165(24000mAh)5C","h":8.53,"md":8.52,"t":8.52,"th":8.52,"w":110.28,"ht":166.09,"wt":354.02,"ir":null,"n":42,"b":1,"d":"2025-12","code":"262"},{"k":"ply1043126(5000mah70c","m":"PLY1043126(5000mAh70C","h":9.2,"md":9.21,"t":9.2,"th":9.2,"w":42.78,"ht":125.14,"wt":113.19,"ir":0.72,"n":30,"b":1,"d":"2025-10","code":"D038"},{"k":"ply554070(1300mah)120c","m":"PLY554070（1300mAh）120C","h":5.67,"md":5.69,"t":5.65,"th":5.67,"w":39.75,"ht":70.6,"wt":null,"ir":null,"n":30,"b":1,"d":"","code":"D6008"},{"k":"ply7548145(5000mah)70c","m":"PLY7548145(5000mAh)70C","h":6.9,"md":6.93,"t":6.94,"th":6.92,"w":47.91,"ht":144.88,"wt":109.73,"ir":null,"n":33,"b":1,"d":"2025-12","code":"D020/D36020"},{"k":"ply7943126(4000mah)70c","m":"PLY7943126(4000mAh)70C","h":7.5,"md":7.48,"t":7.48,"th":7.49,"w":42.43,"ht":126.2,"wt":90.68,"ir":null,"n":32,"b":1,"d":"2025-12","code":"D019/D36019"},{"k":"ply844070(2000mah)120c","m":"PLY844070(2000mAh)120C","h":8.05,"md":8.04,"t":8.05,"th":8.05,"w":39.05,"ht":70.32,"wt":46.91,"ir":null,"n":30,"b":1,"d":"2025-10","code":""},{"k":"plh11543126(8500mah)15c","m":"PLh11543126(8500mAh)15C","h":10.9,"md":10.89,"t":10.87,"th":10.89,"w":42.94,"ht":126.27,"wt":135.57,"ir":1.12,"n":90,"b":3,"d":"2025-08","code":"249/Z017/36249"},{"k":"pnl1270140(6000mah)40c","m":"PNL1270140（6000mAh）40C","h":11.29,"md":11.24,"t":11.23,"th":11.25,"w":69.83,"ht":140.2,"wt":196.92,"ir":null,"n":30,"b":1,"d":"2025-12","code":"254"},{"k":"pnp1070130(4000mah)40c","m":"PNP1070130（4000mAh）40C","h":9.98,"md":9.93,"t":9.88,"th":9.93,"w":67.77,"ht":129.23,"wt":147.37,"ir":null,"n":30,"b":1,"d":"2025-12","code":"257"},{"k":"pnp6570140(2600mah)40c","m":"PNP6570140(2600mAh)40C","h":5.95,"md":5.97,"t":5.99,"th":5.97,"w":68.7,"ht":139.98,"wt":98.24,"ir":null,"n":60,"b":2,"d":"2025-11","code":"250"}];
+
+const SPECALIAS = {"plt11543126(8500mah)15c":"plh11543126(8500mah)15c"};
+
+const CAP={"plc10248145(12500mah)5c":[56129,13125.8,216.1,1.65,12745,13417,9274,16338,[595,866,1139,1371,1866,2510,3407,4347,5259,5518,5749,5676,5304,4577,3529,2194]],"plg5543126(4000mah)20c":[57459,4068.0,76.1,1.87,3936,4165,2652,4260,[411,504,851,1357,1862,1792,2200,3748,5068,6560,6808,6075,5898,5436,4275,2315]],"plg8870170(12000mah)20c":[133908,12691.5,184.9,1.46,12415,12954,8208,13422,[931,1324,2410,3791,5784,8997,12778,14511,14280,13039,11774,11128,10288,8798,5678,3044]],"plg9048145(6000mah)35c":[82300,6352.5,89.5,1.41,6217,6466,4167,6963,[603,709,882,1200,2007,3478,5360,7059,9013,10662,10655,10275,7449,4895,3031,1736]],"plh1090190(22000mah)15c":[12465,22768.2,647.3,2.84,22154,23594,14878,25517,[43,162,367,619,1010,1454,1734,1698,1687,1329,811,420,194,154,175,108]],"plh11105212(36000mah)10c":[11751,37727.6,661.1,1.75,36576,38650,24886,40997,[199,221,308,403,493,642,802,949,1071,1089,1135,1150,957,874,622,367]],"plh8643126(6300mah)20c":[33337,6536.6,110.6,1.69,6420,6649,4299,7774,[163,263,438,719,1219,1770,2361,2946,3512,3790,4112,3745,2869,1935,1331,830]],"plh8643126-6300-20c":[33337,6536.6,110.6,1.69,6420,6649,4299,7774,[163,263,438,719,1219,1770,2361,2946,3512,3790,4112,3745,2869,1935,1331,830]],"plh1143126(7500mah)25c":[60849,7840.7,120.7,1.54,7685,7975,5149,8402,[364,612,942,1470,2205,3043,4203,5038,5937,6509,6930,6616,5908,4461,2679,1498]],"pln10243126(5300mah)25c":[8768,5770.4,65.7,1.14,5681,5862,4270,6178,[146,250,352,513,593,728,859,892,766,786,679,570,490,425,223,144]],"pln1043126(7000mah)20c":[37199,7211.2,178.8,2.48,6996,7405,4916,9240,[446,521,1103,1674,1888,2145,2220,2596,3216,3734,3903,3741,3258,2656,1703,907]],"pln1067102(5200mah)60c":[1306,5476.5,286.4,5.23,5269,5727,3626,5804,[8,3,2,0,3,1,1,0,3,2,11,36,291,444,137,311]],"pln1142126(6000mah)20c":[43690,6274.4,91.5,1.46,6126,6427,5202,6914,[819,1291,1875,2504,3243,3755,4156,4245,4238,3960,3342,2793,2206,1680,1129,709]],"pln11543126(8000mah)20c":[7499,8245.7,111.4,1.35,8089,8398,5603,8536,[97,173,229,330,460,571,677,735,743,696,675,605,490,354,214,151]],"pln6067102(4000mah)35c":[7655,4074.6,72.7,1.78,3981,4171,2813,4536,[169,275,430,565,645,787,959,1102,962,719,336,148,69,64,59,58]],"pln7543126(3300mah)60c":[16795,3521.1,143.0,4.06,3302,3686,2230,3850,[777,1288,1249,1046,722,442,355,515,576,201,335,928,2203,2808,1903,777]],"pln8048145(11000mah)3c":[10517,11627.9,136.3,1.17,11429,11783,8015,11961,[90,155,237,320,384,531,572,664,894,1075,1295,1270,1076,822,450,260]],"pln8259156(8000mah)20c":[10242,8327.2,150.7,1.81,8216,8452,5704,9279,[118,184,349,449,627,810,942,978,1001,1000,877,773,640,496,360,229]],"pln8643126(5000mah)20c":[16511,5005.6,80.6,1.61,4889,5122,3325,5457,[274,378,621,890,1112,1354,1512,1548,1773,1586,1354,1112,920,697,454,264]],"pln9048145(6000mah)35c":[24466,6224.3,96.2,1.55,6086,6369,4084,7053,[432,631,842,1414,1882,2480,3423,3445,2982,2259,1503,896,527,309,239,222]],"pln9048145(6000mah)60c":[24466,6224.3,96.2,1.55,6086,6369,4084,7053,[432,631,842,1414,1882,2480,3423,3445,2982,2259,1503,896,527,309,239,222]],"pln9086139(21000mah)3c":[33864,22757.0,247.1,1.09,22419,23095,15565,23868,[286,472,859,1300,1922,2711,3202,3746,3732,3669,3180,2660,2030,1346,893,506]],"pln9248145(6500mah)20c":[11550,6672.5,118.5,1.78,6520,6873,4760,7034,[579,868,1040,1048,991,933,794,879,807,875,715,513,361,283,235,168]],"pln9643126(9500mah)5c":[26869,10253.7,106.2,1.04,10090,10397,6737,10547,[237,390,559,816,1184,1641,2007,2454,2747,2823,2909,2529,2184,1617,1091,607]],"pln4570140(4000mah)60c":[238372,4118.0,81.7,1.98,3983,4246,2679,4668,[4220,5656,7926,11875,14472,18257,21673,24883,24784,24714,21121,17075,13066,9328,6009,3785]],"pln6070140(5000mah)60c":[81074,5207.4,92.7,1.78,5053,5350,3443,5833,[1259,1709,2517,3499,4588,6012,6913,8517,7996,8024,7597,6684,4984,3616,2507,1408]],"pln626888(3000mah)60c":[43103,3137.1,70.2,2.24,3038,3234,2082,3504,[1229,2242,2950,3008,2710,2260,2277,2428,2913,3663,4030,3732,3077,2366,1616,878]],"pln6570140(6000mah)35c":[61659,6186.3,111.2,1.8,6013,6364,4018,7156,[913,1446,2130,3155,4187,5076,6244,6688,6842,5997,5074,4034,2927,2062,1461,956]],"pln9070140(8000mah)35c":[71845,8506.7,217.9,2.56,8185,8809,5656,9285,[1231,2056,3041,4210,5056,5312,5091,4950,4827,5154,5558,5968,5727,4991,3651,2154]],"plr7543126(3300mah)35c":[9700,3440.0,48.8,1.42,3389,3498,2291,3852,[125,239,362,566,756,1031,1073,1029,978,909,712,571,390,262,185,125]],"plr7843126(3700mah)35c":[9725,3952.3,35.2,0.89,3899,4015,3494,4085,[181,310,465,649,803,1007,1067,1067,970,725,569,435,340,321,259,168]],"plr8243126(4000mah)35c":[9657,4209.2,31.1,0.74,4155,4259,4067,4312,[112,169,253,324,487,672,797,966,1123,1046,964,768,638,436,308,206]],"plr8644145(5000mah)35c":[17209,5333.4,68.7,1.29,5232,5441,3770,5660,[149,252,384,646,1079,1593,1839,2018,1782,1812,1411,1125,865,773,496,295]],"plr9048145(6000mah)35c":[20997,6306.6,75.3,1.19,6210,6410,4270,6910,[261,555,776,1105,1495,1838,2088,2170,2175,1927,1679,1373,1023,785,552,355]],"pls1148117(9000mah)5c":[62637,9026.2,206.5,2.29,8835,9303,5880,10928,[634,1809,2580,3796,5870,7646,8889,8341,6453,4261,2425,1557,1437,1619,1636,1180]],"plt80110165(24000mah)5c":[142181,25668.9,286.8,1.12,25202,26045,16752,28003,[1733,2363,3402,4526,5701,7449,9473,11586,13726,15039,15848,14715,12472,9255,5868,3340]],"plt11444126(8800mah)15c":[418999,9280.9,84.7,0.91,9139,9406,6074,10250,[3716,6032,8929,12953,18315,25076,33036,40485,46253,48882,45961,39277,30597,21193,13641,7914]],"plt11543126(8500mah)15c":[337842,9179.0,224.0,2.44,8783,9449,5752,10638,[6248,8936,10812,11491,13134,13357,14164,15484,19627,25002,33322,43780,44495,31758,20778,11950]],"plu1143126(7500mah)25c":[488427,7977.3,107.0,1.34,7797,8141,5159,8704,[5780,8474,12399,17959,25356,33606,40980,49439,50952,51303,48172,41671,33250,24147,15878,9558]],"plw1143126(7500mah)25c":[134843,8006.7,125.7,1.57,7828,8157,5211,8705,[1091,1475,2132,2978,4132,5963,8170,11732,14815,16447,16009,14449,11975,8610,5905,3567]],"plz8559156(10000mah)20c":[78782,10942.7,171.2,1.56,10683,11223,7723,11850,[917,1602,2788,4526,6308,7459,7958,7977,8170,7614,6640,4893,3621,2429,1639,1093]],"pnl1267102(4000mah)40c":[8980,4087.1,107.7,2.63,3904,4213,2728,5338,[42,67,89,124,163,210,216,500,728,901,1090,1266,1237,918,679,392]],"pnl1270140(6000mah)40c":[9070,6065.0,156.6,2.58,5826,6231,3927,7044,[46,42,60,70,115,170,283,317,497,935,1259,1506,1344,1067,687,310]],"pnl6570140(3300mah)40c":[40300,3528.6,76.8,2.18,3421,3635,2296,4072,[381,629,1121,1543,2120,2941,3516,4090,4308,4170,3785,3228,2646,1906,1429,875]],"pnl9570140(4800mah)40c":[154,4932.2,155.3,3.15,4649,5045,4103,5071,[1,0,1,1,1,2,3,4,6,8,11,6,3,4,44,51]],"pnp6570140(2600mah)40c":[134047,2776.2,36.3,1.31,2713,2826,1826,3252,[1124,1641,2065,2887,4256,5738,7836,10919,14219,15756,17340,14624,12178,9224,5874,3008]]};
+
+/* ===== 分容容量（来自 \\Btcnas\技术部-电芯工程师共享\2.2-基础数据\1.7-各型号容量数据） ===== */
+function capOf(m){ return CAP[key(m)] || CAPC[codeOf(m)] || null; }
+function fmtN(v){ return Number(v).toLocaleString('en-US'); }
+function capHay(m){
+  const c = capOf(m);
+  if(!c) return '';
+  const lvl = c[3] <= 1.5 ? '一致性 好 稳定' : (c[3] <= 2.5 ? '一致性 一般' : '一致性 差 波动大');
+  return '分容 容量 实测 电池容量 ' + c[1] + ' cv' + c[3] + ' ' + lvl;
+}
+function capHTML(d){
+  const c = capOf(d.m);
+  if(!c) return '';
+  const n=c[0], avg=c[1], sd=c[2], cv=c[3], p5=c[4], p95=c[5], mn=c[6], mx=c[7], bins=c[8];
+  const mx2 = Math.max.apply(null, bins) || 1;
+  const lvl = cv<=1.5 ? ' ok' : (cv<=2.5 ? ' mid' : ' bad');
+  const bars = bins.map(v=>{
+    const h = Math.max(3, Math.round(v/mx2*100));
+    return '<i style="height:'+h+'%"></i>';
+  }).join('');
+  let rate = '';
+  const cap0 = parseFloat((d.cap||'').toString().replace(/[^\d.]/g,''));
+  if(cap0 > 0){
+    const r = avg/cap0*100;
+    if(r > 60 && r < 160) rate = '<span class="crate">实测/标称 '+r.toFixed(1)+'%</span>';
+  }
+  return '<div class="capbox">'
+    + '<div class="chd"><span class="clab">分容容量实测</span>'
+    + '<span class="ccv'+lvl+'">CV '+cv.toFixed(2)+'%</span></div>'
+    + '<div class="cnum"><span class="cbig">'+fmtN(Math.round(avg))+'</span><span class="cu">mAh</span>'
+    + '<span class="csd">σ '+sd.toFixed(1)+'</span><span class="cnd">'+fmtN(n)+' 颗</span></div>'
+    + '<div class="cbars">'+bars+'</div>'
+    + '<div class="cft"><span>常态 P5–P95 '+fmtN(p5)+' – '+fmtN(p95)+'</span>'
+    + '<span>极值 '+fmtN(mn)+' – '+fmtN(mx)+'</span></div>'
+    + (rate ? '<div class="cft2">'+rate+'</div>' : '')
+    + '</div>';
+}
+
+const ERF={"plc10248145(12500mah)5c":[245,9.42,9.45,9.45,0.150,47.35,3.97,159.07,156.37,44,9,35,0,245,"≤10.2","≤48.8","0.5-3.5","2026-10","2026-12"],"plc10887187(30000mah)5c":[5,10.60,10.64,10.58,0.080,86.57,18.65,401.37,null,1,0,1,0,5,"≤10.8","≤87.8","0.1-2.5","2026-05","2026-05"],"plc1143126(7700mah)20c":[30,10.53,10.50,10.53,0.120,42.35,1.44,128.37,null,6,6,0,0,30,"≤11","≤43.8","0.1-2.5","2026-07","2026-07"],"plg1049155(9500mah)15c":[35,9.07,9.05,9.04,0.120,48.62,2.77,171.32,null,5,3,2,0,35,"≤10","≤49.8","0.1-2.5","2025-08","2026-09"],"plg1059156(10000mah)25c":[40,8.97,8.95,8.95,0.230,58.12,3.52,195.77,null,6,2,4,0,40,"≤10","≤59.8","0.1-2.5","2025-10","2026-10"],"plg11243126(7000mah)20c":[5,10.22,10.22,10.24,0.030,42.63,1.40,133.22,null,1,1,0,0,5,"≤11.2","≤43.8","0.5-2.5","2026-08","2026-08"],"plg1174170(16000mah)15c":[40,10.11,10.12,10.12,0.130,73.35,2.84,305.79,null,9,7,2,0,40,"≤11.3","≤74.8","0.1-2.5","2025-08","2026-10"],"plg1190190(22000mah)15c":[35,10.35,10.33,10.31,0.120,89.98,3.16,413.47,null,6,3,2,0,35,"≤11","≤90.8","0.1-2.5","2025-08","2026-10"],"plg6570140(6000mah)25c":[25,5.77,5.73,5.74,0.100,68.85,2.18,132.40,null,5,2,3,0,25,"≤6.5","≤70.8","0.1-2.5","2025-08","2026-08"],"plg7050150(5000mah)30c":[8,6.38,7.89,6.35,0.130,48.99,null,109.30,null,2,2,0,5,10,"≤7","≤50.8","0.1-2.5","2026-04","2026-08"],"plg8043126(4500mah)35c":[10,7.30,7.30,7.31,0.070,41.55,1.76,97.40,null,2,2,0,0,10,"≤8","≤42","0.1-2.5","2025-11","2026-08"],"plg8050150(6200mah)25c":[15,7.33,7.32,7.35,0.080,48.97,1.94,126.93,null,3,2,1,0,15,"≤8","≤50.8","0.1-2.5","2025-09","2026-04"],"plg8243126(4000mah)35c":[5,7.63,7.61,7.59,0.030,41.14,2.12,93.02,null,1,1,0,0,5,"≤8.2","≤43","0.1-2.5","2026-08","2026-08"],"plg8248145(5000mah)35c":[30,7.08,7.08,7.07,0.140,47.11,1.76,116.51,null,6,4,2,0,30,"≤8.2","≤48.8","0.1-2.5","2025-08","2026-09"],"plg8570120(8000mah)20c":[5,7.25,7.26,7.24,0.060,68.84,7.72,147.22,null,1,0,1,0,5,"≤8.5","≤70","0.2-2.5","2026-02","2026-02"],"plg8870170(12000mah)20c":[65,8.26,8.26,8.25,0.140,69.40,2.43,233.75,null,13,10,3,0,65,"≤8.8","≤70.8","0.3-3.2","2025-08","2026-04"],"plg9048145(6000mah)35c":[35,7.97,7.96,7.95,0.200,47.46,2.24,131.14,null,8,5,3,0,35,"≤9","≤48.8","0.1-2.5","2025-08","2026-09"],"plg9059156(8000mah)35c":[35,7.90,7.90,7.86,0.200,58.21,1.67,174.18,null,7,7,0,0,35,"≤9.0","≤59.8","0.1-2.5","2025-08","2026-10"],"plg9074170(12000mah)20c":[50,8.39,8.39,8.37,0.140,73.43,4.07,248.13,null,10,5,5,0,50,"≤9.2","≤74.8","0.1-3.5","2025-09","2026-06"],"plg9570120(10000mah)20c":[8,8.84,8.85,8.83,0.040,68.70,11.28,178.46,null,1,0,1,0,8,"≤9.5","≤70","0.2-2.5","2026-02","2026-02"],"plh1090190(22000mah)15c":[53,8.47,8.53,8.56,0.090,89.57,10.00,353.04,null,5,1,4,0,55,"≤10.0","≤90.8","0.5-3.5","2025-11","2026-10"],"plh11105212(36000mah)10c":[20,10.48,10.46,10.48,0.180,105.31,2.10,551.63,null,6,4,2,0,20,"≤11","≤105.8","0.1-3.5","2025-12","2026-01"],"plh85111166(24000mah)5c":[5,8.38,8.41,8.43,0.040,110.45,1.20,361.12,null,1,1,0,0,5,"≤8.5","≤111.8","0.1-3.5","2026-04","2026-04"],"plh8643126(6300mah)20c":[5,8.31,8.33,8.34,0.020,42.30,2.68,103.18,null,1,0,1,0,5,"≤8.6","≤43.8","0.1-2.5","2026-07","2026-07"],"plh8643126-6300-20c":[5,8.31,8.33,8.34,0.020,42.30,2.68,103.18,null,1,0,1,0,5,"≤8.6","≤43.8","0.1-2.5","2026-07","2026-07"],"plh9574170(16000mah)15c":[20,9.02,9.01,9.00,0.210,73.70,1.38,267.97,258.26,4,3,0,0,20,"≤9.5","≤74.8","0.1-2.5","2025-08","2026-11"],"plh1143126(7500mah)25c":[110,9.73,9.73,9.70,0.160,42.68,1.91,124.74,null,21,13,8,0,110,"≤11","≤43.8","0.1-2.5","2025-09","2026-06"],"pln10243126(5300mah)25c":[10,8.85,8.80,8.78,0.090,42.02,0.73,104.50,null,1,0,1,0,10,"≤10.2","≤43.8","0.5-2.5","2026-08","2026-08"],"pln1067102(5200mah)60c":[30,8.89,8.89,8.89,0.090,65.21,4.63,127.87,null,6,0,6,0,30,"≤10.3","≤67.8","0.5-2.5","2025-12","2026-09"],"pln1074158(21000mah)3c":[5,8.59,8.60,8.62,0.130,72.11,2.32,233.53,null,1,1,0,0,5,"≤10","≤73.8","0.1-3.5","2026-01","2026-01"],"pln10887187(30000mah)5c":[27,10.47,10.48,10.43,0.110,86.15,4.45,398.24,389.03,1,0,1,27,27,"≤9.0","≤70.8","0.5-2.5","2026-12","2026-12"],"pln1142126(6000mah)20c":[10,9.66,9.73,9.61,0.090,42.36,1.12,117.40,null,2,2,0,0,10,"≤10.2","≤43.8","0.1-2.5","2026-04","2026-09"],"pln11543126(8000mah)20c":[5,10.46,10.43,10.48,0.100,42.55,null,131.74,null,1,1,0,0,5,"≤11","≤43.8","0.1-2.5","2025-10","2025-10"],"pln5643170(4000mah)35c":[15,5.18,5.20,5.18,0.090,42.58,2.41,90.32,null,2,1,1,0,15,"≤5.6","≤43.8","0.1-2.5","2025-10","2026-08"],"pln6067102(4000mah)35c":[15,5.47,5.45,5.45,0.100,65.64,1.99,82.57,null,3,2,1,0,15,"≤6","≤67.8","0.1-2.5","2025-11","2026-06"],"pln7543126(3300mah)60c":[5,6.45,6.42,6.41,0.050,41.65,2.08,78.26,null,1,1,0,0,5,"≤7.5","≤43.8","0.1-2.5","2025-11","2025-11"],"pln776888(3700mah)60c":[15,6.62,6.63,6.63,0.180,66.83,2.09,87.95,null,2,1,1,0,15,"≤7.7","≤68","0.1-2.5","2025-11","2026-10"],"pln7874170(16000mah)10c":[25,7.28,7.29,7.30,0.080,73.26,4.83,214.36,209.72,4,0,4,0,25,"≤7.8","≤74.8","0.5-3.5","2026-09","2026-11"],"pln8048145(11000mah)3c":[153,7.31,7.33,7.35,0.160,47.64,2.47,122.60,null,4,4,0,1,153,"≤8.0","≤48.8","0.5-2.5","2026-07","2026-07"],"pln8259156(8000mah)20c":[15,7.55,7.55,7.55,0.080,58.15,0.10,152.25,150.07,2,1,1,0,15,"≤8.2","≤59.8","0.5-2.5","2026-09","2026-11"],"pln8643126(5000mah)20c":[20,7.74,7.72,7.72,0.080,42.17,0.94,95.30,null,3,3,0,0,20,"≤8.6","≤43.8","0.1-2.5","2025-11","2026-08"],"pln9048145(6000mah)35c":[15,8.19,8.17,8.15,0.310,47.24,0.63,127.36,null,3,3,0,0,15,"≤9.0","≤48.8","0.1-2.5","2025-08","2026-03"],"pln9048145(6000mah)60c":[15,8.19,8.17,8.15,0.310,47.24,0.63,127.36,null,3,3,0,0,15,"≤9.0","≤48.8","0.1-2.5","2025-08","2026-03"],"pln9086139(21000mah)3c":[30,7.93,7.94,7.94,0.070,86.11,2.61,230.38,null,8,6,2,0,30,"≤9","≤86.8","0.5-3.5","2026-10","2026-10"],"pln9248145(6500mah)20c":[15,8.77,8.74,8.71,0.130,47.33,1.06,133.69,null,3,3,0,0,15,"≤9.2","≤48.8","0.1-2.5","2025-08","2026-07"],"pln9643126(9500mah)5c":[110,9.47,9.53,9.53,0.110,42.91,1.76,120.50,null,18,10,7,4,110,"≤9.7","≤43.8","0.5-2.5","2026-07","2026-08"],"pln4570140(4000mah)60c":[81,4.36,4.37,4.37,0.080,69.03,2.22,97.92,null,14,12,2,1,81,"≤4.5","≤70.8","0.1-2.5","2025-08","2026-10"],"pln6070140(5000mah)60c":[114,5.30,5.31,5.32,0.160,69.21,1.31,118.35,112.80,23,21,2,0,114,"≤6","≤70.8","0.1-2.5","2025-08","2026-12"],"pln626888(3000mah)60c":[25,5.47,5.48,5.46,0.120,66.67,2.25,71.68,null,5,3,2,0,25,"≤6.2","≤68.8","0.1-2.5","2025-10","2026-10"],"pln6570140(6000mah)35c":[80,6.04,6.05,6.05,0.150,69.35,0.64,130.63,126.17,17,13,4,1,80,"≤6.5","≤70.8","0.5-2.5","2025-08","2026-12"],"pln9070140(8000mah)35c":[100,8.30,8.32,8.31,0.140,68.73,0.98,184.05,180.43,19,14,5,0,100,"≤9.0","≤70.8","0.1-2.5","2025-08","2026-12"],"plr1059156(10000mah)25c":[34,8.87,8.86,8.86,0.120,58.12,2.78,188.50,184.87,6,6,0,35,35,"0.5-3.5","≤59.8","0.5-3.5","2026-07","2026-11"],"plr1174170(16000mah)15c":[10,10.32,10.30,10.31,0.190,73.59,2.26,297.61,null,2,1,1,10,10,"≤4.5","≤70.8","0.5-3.5","2026-06","2026-10"],"plr7543126(3300mah)35c":[5,6.49,6.47,6.49,0.030,41.26,0.45,74.94,null,1,1,0,0,5,"≤7.5","≤43.8","0.1-2.5","2026-03","2026-03"],"plr8243126(4000mah)35c":[20,7.49,7.48,7.48,0.060,41.10,1.09,88.39,null,4,4,0,0,20,"≤8.2","≤43.8","0.1-2.5","2026-10","2026-10"],"plr8248145(5000mah)35c":[10,7.49,7.47,7.42,0.100,47.31,0.61,112.27,null,1,1,0,0,10,"≤8.2","≤48.8","0.1-3.5","2026-06","2026-06"],"plr8644145(5000mah)35c":[40,7.92,7.89,7.88,0.120,42.87,1.45,111.66,null,9,9,0,0,40,"≤8.6","≤44.8","0.1-2.5","2026-02","2026-10"],"plr9048145(6000mah)35c":[48,8.07,8.08,8.08,0.120,48.28,1.07,126.61,null,8,5,2,0,48,"≤9","≤48.8","0.5-2.5","2026-02","2026-09"],"plr9059156(8000mah)35c":[20,7.90,7.90,7.89,0.090,58.08,2.59,165.75,null,5,4,1,0,20,"≤9","≤59.8","0.5-3.5","2026-06","2026-10"],"plr9074170(12000mah)20c":[5,8.24,8.23,8.24,0.050,72.82,3.64,228.78,null,1,0,1,0,5,"≤9","≤74.8","0.5-3.5","2026-06","2026-06"],"plr9359156(10000mah)15c":[5,8.49,8.45,8.43,0.030,58.25,2.20,179.82,null,1,1,0,0,5,"≤9.3","≤59.8","0.5-3.5","2026-07","2026-07"],"pls1049155(9500mah)15c":[45,9.11,9.12,9.08,0.130,48.67,3.13,168.75,null,7,0,7,0,45,"≤10","≤49.8","0.1-2.5","2026-05","2026-06"],"pls1059156(10000mah)25c":[5,9.01,9.04,9.04,0.100,58.71,2.72,187.39,null,1,0,1,0,5,"≤10","≤59.8","0.1-2.5","2026-04","2026-04"],"pls1148117(9000mah)5c":[299,10.72,10.76,10.75,0.250,46.76,2.17,139.20,null,50,16,34,44,299,"≤11","≤47.8","0.5-2.5","2026-01","2026-07"],"pls9059156(8000mah)35c":[15,7.85,7.87,7.83,0.130,57.60,1.35,169.09,null,3,1,2,0,15,"≤9","≤59.8","0.1-2.5","2026-04","2026-04"],"pls9074170(12000mah)20c":[10,8.46,8.48,8.45,0.050,73.66,2.52,236.59,null,2,1,1,0,10,"≤9","≤74.8","0.1-2.5","2025-12","2026-03"],"plt7574170(12000mah)15c":[75,7.13,7.14,7.14,0.150,73.19,3.13,210.06,null,11,2,9,0,75,"≤7.5","≤74.8","0.1-2.5","2026-06","2026-11"],"plt80110165(24000mah)5c":[375,8.50,8.51,8.51,0.140,110.10,5.11,361.40,null,75,8,67,5,375,"≤8.8","≤110.8","0.1-3.5","2025-12","2026-09"],"plt85112170(25000mah)5c":[225,8.46,8.46,8.47,0.110,110.06,4.77,361.71,350.60,38,2,35,0,225,"≤8.8","≤110.8","0.5-3.5","2026-10","2026-12"],"plt11444126(8800mah)15c":[160,10.77,10.79,10.78,0.540,43.22,1.91,142.42,136.58,27,19,8,0,160,"≤11.5","≤43.8","0.5-2.5","2026-10","2026-11"],"plt11543126(8500mah)15c":[329,10.84,10.85,10.86,0.220,42.81,2.73,138.43,null,66,29,37,0,330,"≤11.5","≤43.8","0.1-2.5","2025-12","2026-08"],"plu1143126(7500mah)25c":[540,9.85,9.86,9.86,0.200,42.73,2.40,121.84,null,107,36,71,1,540,"≤11","≤43.8","0.1-2.5","2026-06","2026-09"],"plu7574170(12000mah)15c":[5,7.01,6.98,6.96,0.080,72.94,1.31,207.54,null,2,2,0,0,5,"≤7.5","≤74.8","0.1-2.5","2026-01","2026-02"],"plu8359156(9000mah)25c":[15,6.86,6.87,6.86,0.100,58.07,4.23,148.47,null,1,0,1,0,15,"≤8.3","≤59.8","0.1-2.5","2026-06","2026-06"],"plu9574170(16000mah)15c":[5,8.97,8.98,8.96,0.090,72.87,5.22,267.22,null,1,1,0,5,5,"≤6.5","≤70.8","0.5-2.5g","2026-09","2026-09"],"plw1143126(7500mah)25c":[105,9.85,9.89,9.89,0.170,42.93,2.91,122.60,null,21,8,13,0,105,"≤11","≤43.8","0.1-2.5","2026-04","2026-05"],"plz8559156(10000mah)20c":[100,8.07,8.07,8.03,0.200,57.99,1.89,167.94,162.80,20,11,9,2,100,"≤8.5","≤59.8","0.1-2.5","2026-05","2026-11"],"pnl1267102(4000mah)40c":[30,10.94,10.93,10.92,0.120,65.35,3.14,133.41,null,6,1,5,0,30,"≤12","≤67.8","0.5-2.5","2025-12","2026-11"],"pnl1270140(6000mah)40c":[70,10.83,10.84,10.83,0.100,68.65,8.47,196.91,192.97,11,0,11,0,70,"≤12","≤70.8","0.5-3.5","2025-12","2026-11"],"pnl6570140(3300mah)40c":[83,6.32,6.29,6.30,0.190,68.60,2.90,115.45,110.49,14,6,8,5,83,"≤6.7","≤70.8","0.5-3.5","2026-06","2026-12"],"pnl9570140(4800mah)40c":[20,8.80,8.85,8.85,0.080,68.52,4.95,161.28,null,4,0,4,0,20,"≤9.7","≤70.8","0.5-2.5g","2026-10","2026-11"],"pnp6570140(2600mah)40c":[185,5.85,5.82,5.83,0.160,68.70,2.23,98.73,94.08,33,26,6,1,185,"≤6.5","≤70.8","0.5-3.5","2025-08","2026-12"],"pnp956888(2350mah)40c":[12,8.95,8.97,8.99,0.160,66.87,4.83,87.15,null,2,0,2,0,12,"≤9.5","≤68.8","0.1-2.0","2025-12","2026-06"]};
+const ERC={"PLC10248145":[245,9.42,9.45,9.45,0.150,47.35,3.97,159.07,156.37,44,9,35,0,245,"≤10.2","≤48.8","0.5-3.5","2026-10","2026-12"],"PLC10887187":[5,10.60,10.64,10.58,0.080,86.57,18.65,401.37,null,1,0,1,0,5,"≤10.8","≤87.8","0.1-2.5","2026-05","2026-05"],"PLC11343126":[5,10.60,10.62,10.63,0.140,41.73,3.28,125.88,null,1,0,1,0,5,"≤11.3","≤43.8","0.1-2.5","2025-12","2025-12"],"PLC1143126":[30,10.53,10.50,10.53,0.120,42.35,1.44,128.37,null,6,6,0,0,30,"≤11","≤43.8","0.1-2.5","2026-07","2026-07"],"PLC80110165":[5,8.41,8.40,8.42,0.030,110.39,2.04,344.28,null,1,1,0,0,5,"≤8.5","≤110.8","0.1-3.5","2025-10","2025-10"],"PLG1043126":[5,8.84,8.85,8.83,0.070,41.58,2.54,110.72,null,1,0,1,0,5,"≤10.0","≤43.8","0.1-2.5","2026-06","2026-06"],"PLG1044135":[5,9.06,8.99,9.02,0.060,42.32,1.03,128.56,null,1,1,0,0,5,"≤9.8","≤44.8","0.1-2.5","2026-01","2026-01"],"PLG1049155":[35,9.07,9.05,9.04,0.120,48.62,2.77,171.32,null,5,3,2,0,35,"≤10","≤49.8","0.1-2.5","2025-08","2026-09"],"PLG10590190":[5,9.61,9.53,9.58,0.120,88.82,3.00,385.06,null,1,1,0,0,5,"≤10.5","≤90.8","0.1-2.5","2025-09","2025-09"],"PLG1059156":[40,8.97,8.95,8.95,0.230,58.12,3.52,195.77,null,6,2,4,0,40,"≤10","≤59.8","0.1-2.5","2025-10","2026-10"],"PLG11243126":[5,10.22,10.22,10.24,0.030,42.63,1.40,133.22,null,1,1,0,0,5,"≤11.2","≤43.8","0.5-2.5","2026-08","2026-08"],"PLG1142126":[5,9.79,9.79,9.79,0.060,41.67,1.35,119.30,null,1,1,0,0,5,"≤11","≤42.8","0.1-2.5","2026-07","2026-07"],"PLG1174170":[40,10.11,10.12,10.12,0.130,73.35,2.84,305.79,null,9,7,2,0,40,"≤11.3","≤74.8","0.1-2.5","2025-08","2026-10"],"PLG1190190":[35,10.35,10.33,10.31,0.120,89.98,3.16,413.47,null,6,3,2,0,35,"≤11","≤90.8","0.1-2.5","2025-08","2026-10"],"PLG6570140":[25,5.77,5.73,5.74,0.100,68.85,2.18,132.40,null,5,2,3,0,25,"≤6.5","≤70.8","0.1-2.5","2025-08","2026-08"],"PLG7050150":[8,6.38,7.89,6.35,0.130,48.99,null,109.30,null,2,2,0,5,10,"≤7","≤50.8","0.1-2.5","2026-04","2026-08"],"PLG7543126":[5,6.60,6.52,6.53,0.070,40.87,0.54,79.81,null,1,1,0,0,5,"≤7.5","≤43.8","0.1-2.5","2025-11","2025-11"],"PLG8043126":[10,7.30,7.30,7.31,0.070,41.55,1.76,97.40,null,2,2,0,0,10,"≤8","≤42","0.1-2.5","2025-11","2026-08"],"PLG8050150":[15,7.33,7.32,7.35,0.080,48.97,1.94,126.93,null,3,2,1,0,15,"≤8","≤50.8","0.1-2.5","2025-09","2026-04"],"PLG8243126":[5,7.63,7.61,7.59,0.030,41.14,2.12,93.02,null,1,1,0,0,5,"≤8.2","≤43","0.1-2.5","2026-08","2026-08"],"PLG8248145":[30,7.08,7.08,7.07,0.140,47.11,1.76,116.51,null,6,4,2,0,30,"≤8.2","≤48.8","0.1-2.5","2025-08","2026-09"],"PLG8570120":[5,7.25,7.26,7.24,0.060,68.84,7.72,147.22,null,1,0,1,0,5,"≤8.5","≤70","0.2-2.5","2026-02","2026-02"],"PLG8644145":[10,7.79,7.76,7.77,0.070,42.62,1.51,116.89,null,2,2,0,0,10,"≤8.6","≤44.8","0.1-2.5","2025-09","2025-11"],"PLG8870170":[65,8.26,8.26,8.25,0.140,69.40,2.43,233.75,null,13,10,3,0,65,"≤8.8","≤70.8","0.3-3.2","2025-08","2026-04"],"PLG9048145":[35,7.97,7.96,7.95,0.200,47.46,2.24,131.14,null,8,5,3,0,35,"≤9","≤48.8","0.1-2.5","2025-08","2026-09"],"PLG9059156":[35,7.90,7.90,7.86,0.200,58.21,1.67,174.18,null,7,7,0,0,35,"≤9.0","≤59.8","0.1-2.5","2025-08","2026-10"],"PLG9074170":[50,8.39,8.39,8.37,0.140,73.43,4.07,248.13,null,10,5,5,0,50,"≤9.2","≤74.8","0.1-3.5","2025-09","2026-06"],"PLG9544145":[5,8.95,8.97,9.11,0.070,42.77,2.23,131,null,1,0,1,1,5,"≤9.5","≤44.8","0.1-2.5","2026-07","2026-07"],"PLG9570120":[8,8.84,8.85,8.83,0.040,68.70,11.28,178.46,null,1,0,1,0,8,"≤9.5","≤70","0.2-2.5","2026-02","2026-02"],"PLH10274170":[4,9.41,9.43,9.42,0.340,74.54,4.26,290.71,null,1,1,0,0,4,"≤10.2","≤74.8","0.1-2.5","2025-10","2025-10"],"PLH10590190":[5,9.53,9.55,9.56,0.120,89.56,7.47,396.55,null,1,1,0,0,5,"≤10.5","≤90.8","0.1-2.5","2025-11","2025-11"],"PLH1090190":[53,8.47,8.53,8.56,0.090,89.57,10.00,353.04,null,5,1,4,0,55,"≤10.0","≤90.8","0.5-3.5","2025-11","2026-10"],"PLH11105212":[20,10.48,10.46,10.48,0.180,105.31,2.10,551.63,null,6,4,2,0,20,"≤11","≤105.8","0.1-3.5","2025-12","2026-01"],"PLH1143126":[110,9.73,9.73,9.70,0.160,42.68,1.91,124.74,null,21,13,8,0,110,"≤11","≤43.8","0.1-2.5","2025-09","2026-06"],"PLH11543126":[105,10.82,10.83,10.82,0.210,42.96,1.40,138.66,null,21,19,2,0,105,"≤11.5","≤43.8","0.1-2.5","2025-08","2025-12"],"PLH11574170":[5,10.69,10.70,10.72,0.060,73.64,4.40,320.92,null,1,1,0,0,5,"≤11.5","≤74.8","0.1-2.5","2025-10","2025-10"],"PLH1174170":[5,10.13,10.09,10.04,0.050,73.80,2.44,306.27,null,1,1,0,0,5,"≤11","≤74.8","0.1-2.5","2025-08","2025-08"],"PLH1190190":[5,10.78,10.74,10.74,0.190,90.53,1.95,407.94,null,1,1,0,0,5,"≤11","≤90.8","0.1-2.5","2025-08","2025-08"],"PLH4064140":[5,3.90,3.94,3.88,0.050,63.39,0.87,81.88,null,1,1,0,0,5,"≤4","≤64.8","0.1-2.5","2025-10","2025-10"],"PLH7574170":[20,7.04,7.03,7.04,0.290,73.68,3.31,208.81,null,2,1,1,0,20,"≤7.5","≤74.8","0.5-2.5","2025-08","2026-08"],"PLH80110165":[110,8.36,8.35,8.35,0.120,100.24,2.15,361.41,null,21,20,1,5,110,"≤8.5","≤110.8","0.1-3.5","2025-08","2025-12"],"PLH8274170":[5,7.63,7.77,7.74,0.230,73.62,2.28,235.60,null,1,1,0,0,5,"≤8.2","≤74.8","0.1-2.5","2025-10","2025-10"],"PLH85111166":[5,8.38,8.41,8.43,0.040,110.45,1.20,361.12,null,1,1,0,0,5,"≤8.5","≤111.8","0.1-3.5","2026-04","2026-04"],"PLH8559156":[15,8.07,8.05,8.03,0.150,57.57,1.13,173.78,null,2,2,0,0,15,"≤8.5","≤59.8","0.1-2.5","2025-09","2025-11"],"PLH8643126":[5,8.31,8.33,8.34,0.020,42.30,2.68,103.18,null,1,0,1,0,5,"≤8.6","≤43.8","0.1-2.5","2026-07","2026-07"],"PLH9574170":[20,9.02,9.01,9.00,0.210,73.70,1.38,267.97,258.26,4,3,0,0,20,"≤9.5","≤74.8","0.1-2.5","2025-08","2026-11"],"PLH9790190":[5,9.76,9.70,9.79,0.110,90.26,4.78,380.49,null,1,0,1,0,5,"≤11.2","≤90.8","0.1-3.5","2025-11","2025-11"],"PLN10243126":[10,8.85,8.80,8.78,0.090,42.02,0.73,104.50,null,1,0,1,0,10,"≤10.2","≤43.8","0.5-2.5","2026-08","2026-08"],"PLN1067102":[30,8.89,8.89,8.89,0.090,65.21,4.63,127.87,null,6,0,6,0,30,"≤10.3","≤67.8","0.5-2.5","2025-12","2026-09"],"PLN1074158":[5,8.59,8.60,8.62,0.130,72.11,2.32,233.53,null,1,1,0,0,5,"≤10","≤73.8","0.1-3.5","2026-01","2026-01"],"PLN10887187":[27,10.47,10.48,10.43,0.110,86.15,4.45,398.24,389.03,1,0,1,27,27,"≤9.0","≤70.8","0.5-2.5","2026-12","2026-12"],"PLN11290190":[5,10.72,10.74,10.69,0.110,90.39,7.80,430.48,null,1,0,0,0,5,"≤11.2","≤90.8","0.1-2.5","2025-11","2025-11"],"PLN1142126":[10,9.66,9.73,9.61,0.090,42.36,1.12,117.40,null,2,2,0,0,10,"≤10.2","≤43.8","0.1-2.5","2026-04","2026-09"],"PLN1143126":[5,9.79,9.97,9.93,0.060,41.85,0.57,127.51,null,1,1,0,0,5,"≤11","≤43.8","0.1-2.5","2025-10","2025-10"],"PLN1144126":[15,9.61,9.61,9.60,0.140,43.22,0.93,124.38,null,3,3,0,0,15,"≤11","≤44.8","0.1-2.5","2025-09","2025-10"],"PLN11543126":[5,10.46,10.43,10.48,0.100,42.55,null,131.74,null,1,1,0,0,5,"≤11","≤43.8","0.1-2.5","2025-10","2025-10"],"PLN4570140":[81,4.36,4.37,4.37,0.080,69.03,2.22,97.92,null,14,12,2,1,81,"≤4.5","≤70.8","0.1-2.5","2025-08","2026-10"],"PLN5643170":[15,5.18,5.20,5.18,0.090,42.58,2.41,90.32,null,2,1,1,0,15,"≤5.6","≤43.8","0.1-2.5","2025-10","2026-08"],"PLN6067102":[15,5.47,5.45,5.45,0.100,65.64,1.99,82.57,null,3,2,1,0,15,"≤6","≤67.8","0.1-2.5","2025-11","2026-06"],"PLN6070140":[114,5.30,5.31,5.32,0.160,69.21,1.31,118.35,112.80,23,21,2,0,114,"≤6","≤70.8","0.1-2.5","2025-08","2026-12"],"PLN626888":[25,5.47,5.48,5.46,0.120,66.67,2.25,71.68,null,5,3,2,0,25,"≤6.2","≤68.8","0.1-2.5","2025-10","2026-10"],"PLN6567102":[5,6.28,6.22,6.23,0.080,65.74,0.40,94.60,null,1,1,0,0,5,"≤6.5","≤67.8","0.1-2.5","2025-11","2025-11"],"PLN6570140":[80,6.04,6.05,6.05,0.150,69.35,0.64,130.63,126.17,17,13,4,1,80,"≤6.5","≤70.8","0.5-2.5","2025-08","2026-12"],"PLN7543126":[5,6.45,6.42,6.41,0.050,41.65,2.08,78.26,null,1,1,0,0,5,"≤7.5","≤43.8","0.1-2.5","2025-11","2025-11"],"PLN7548145":[5,6.73,6.73,6.71,0.070,46.86,1.70,106.42,null,1,1,0,0,5,"≤7.5","≤48.8","0.1-2.5","2025-11","2025-11"],"PLN776888":[15,6.62,6.63,6.63,0.180,66.83,2.09,87.95,null,2,1,1,0,15,"≤7.7","≤68","0.1-2.5","2025-11","2026-10"],"PLN7874170":[25,7.28,7.29,7.30,0.080,73.26,4.83,214.36,209.72,4,0,4,0,25,"≤7.8","≤74.8","0.5-3.5","2026-09","2026-11"],"PLN8048145":[153,7.31,7.33,7.35,0.160,47.64,2.47,122.60,null,4,4,0,1,153,"≤8.0","≤48.8","0.5-2.5","2026-07","2026-07"],"PLN8248145":[5,7.31,7.33,7.36,0.080,51.86,0.67,86.32,null,1,1,0,0,5,"≤8.2","≤54","0.1-2.5","2026-06","2026-06"],"PLN8259156":[15,7.55,7.55,7.55,0.080,58.15,0.10,152.25,150.07,2,1,1,0,15,"≤8.2","≤59.8","0.5-2.5","2026-09","2026-11"],"PLN8643126":[20,7.74,7.72,7.72,0.080,42.17,0.94,95.30,null,3,3,0,0,20,"≤8.6","≤43.8","0.1-2.5","2025-11","2026-08"],"PLN9048145":[15,8.19,8.17,8.15,0.310,47.24,0.63,127.36,null,3,3,0,0,15,"≤9.0","≤48.8","0.1-2.5","2025-08","2026-03"],"PLN9059156":[5,7.85,7.89,7.88,0.020,57.94,0.55,174,null,1,1,0,0,5,"≤9","≤59.8","0.1-2.5","2025-11","2025-11"],"PLN9070140":[100,8.30,8.32,8.31,0.140,68.73,0.98,184.05,180.43,19,14,5,0,100,"≤9.0","≤70.8","0.1-2.5","2025-08","2026-12"],"PLN9074170":[5,8.14,8.16,8.05,0.160,72.95,8.15,252.49,null,1,1,0,0,5,"≤8.89","≤74.8","0.1-2.5","2025-09","2025-09"],"PLN9086139":[30,7.93,7.94,7.94,0.070,86.11,2.61,230.38,null,8,6,2,0,30,"≤9","≤86.8","0.5-3.5","2026-10","2026-10"],"PLN9248145":[15,8.77,8.74,8.71,0.130,47.33,1.06,133.69,null,3,3,0,0,15,"≤9.2","≤48.8","0.1-2.5","2025-08","2026-07"],"PLN9643126":[110,9.47,9.53,9.53,0.110,42.91,1.76,120.50,null,18,10,7,4,110,"≤9.7","≤43.8","0.5-2.5","2026-07","2026-08"],"PLR1059156":[34,8.87,8.86,8.86,0.120,58.12,2.78,188.50,184.87,6,6,0,35,35,"0.5-3.5","≤59.8","0.5-3.5","2026-07","2026-11"],"PLR105916":[5,8.94,8.96,8.93,0.040,58.03,1.18,184.24,null,1,1,0,0,5,"≤10","≤59.8","0.5-3.5","2026-06","2026-06"],"PLR10690190":[5,9.37,9.40,9.29,0.030,90.42,7.04,364.10,null,1,0,1,0,5,"≤10.6","≤90.8","0.1-2.5","2026-06","2026-06"],"PLR1174170":[10,10.32,10.30,10.31,0.190,73.59,2.26,297.61,null,2,1,1,10,10,"≤4.5","≤70.8","0.5-3.5","2026-06","2026-10"],"PLR7543126":[5,6.49,6.47,6.49,0.030,41.26,0.45,74.94,null,1,1,0,0,5,"≤7.5","≤43.8","0.1-2.5","2026-03","2026-03"],"PLR8243126":[20,7.49,7.48,7.48,0.060,41.10,1.09,88.39,null,4,4,0,0,20,"≤8.2","≤43.8","0.1-2.5","2026-10","2026-10"],"PLR8248145":[10,7.49,7.47,7.42,0.100,47.31,0.61,112.27,null,1,1,0,0,10,"≤8.2","≤48.8","0.1-3.5","2026-06","2026-06"],"PLR8644145":[40,7.92,7.89,7.88,0.120,42.87,1.45,111.66,null,9,9,0,0,40,"≤8.6","≤44.8","0.1-2.5","2026-02","2026-10"],"PLR9048145":[48,8.07,8.08,8.08,0.120,48.28,1.07,126.61,null,8,5,2,0,48,"≤9","≤48.8","0.5-2.5","2026-02","2026-09"],"PLR9059156":[20,7.90,7.90,7.89,0.090,58.08,2.59,165.75,null,5,4,1,0,20,"≤9","≤59.8","0.5-3.5","2026-06","2026-10"],"PLR9074170":[5,8.24,8.23,8.24,0.050,72.82,3.64,228.78,null,1,0,1,0,5,"≤9","≤74.8","0.5-3.5","2026-06","2026-06"],"PLR9359156":[5,8.49,8.45,8.43,0.030,58.25,2.20,179.82,null,1,1,0,0,5,"≤9.3","≤59.8","0.5-3.5","2026-07","2026-07"],"PLS1049155":[45,9.11,9.12,9.08,0.130,48.67,3.13,168.75,null,7,0,7,0,45,"≤10","≤49.8","0.1-2.5","2026-05","2026-06"],"PLS1059156":[5,9.01,9.04,9.04,0.100,58.71,2.72,187.39,null,1,0,1,0,5,"≤10","≤59.8","0.1-2.5","2026-04","2026-04"],"PLS1143126":[25,9.90,9.95,9.93,0.200,42.53,0.47,125.09,null,4,3,1,0,25,"≤11","≤43.8","0.1-2.5","2025-10","2026-05"],"PLS1148117":[299,10.72,10.76,10.75,0.250,46.76,2.17,139.20,null,50,16,34,44,299,"≤11","≤47.8","0.5-2.5","2026-01","2026-07"],"PLS9048145":[10,8.24,8.13,8.08,0.130,47.15,1.37,131.89,null,2,2,0,0,10,"≤9","≤48.8","0.1-2.5","2025-10","2025-11"],"PLS9059156":[15,7.85,7.87,7.83,0.130,57.60,1.35,169.09,null,3,1,2,0,15,"≤9","≤59.8","0.1-2.5","2026-04","2026-04"],"PLS9074170":[10,8.46,8.48,8.45,0.050,73.66,2.52,236.59,null,2,1,1,0,10,"≤9","≤74.8","0.1-2.5","2025-12","2026-03"],"PLT11444126":[160,10.77,10.79,10.78,0.540,43.22,1.91,142.42,136.58,27,19,8,0,160,"≤11.5","≤43.8","0.5-2.5","2026-10","2026-11"],"PLT11543126":[329,10.84,10.85,10.86,0.220,42.81,2.73,138.43,null,66,29,37,0,330,"≤11.5","≤43.8","0.1-2.5","2025-12","2026-08"],"PLT7574170":[75,7.13,7.14,7.14,0.150,73.19,3.13,210.06,null,11,2,9,0,75,"≤7.5","≤74.8","0.1-2.5","2026-06","2026-11"],"PLT80110165":[375,8.50,8.51,8.51,0.140,110.10,5.11,361.40,null,75,8,67,5,375,"≤8.8","≤110.8","0.1-3.5","2025-12","2026-09"],"PLT85112170":[225,8.46,8.46,8.47,0.110,110.06,4.77,361.71,350.60,38,2,35,0,225,"≤8.8","≤110.8","0.5-3.5","2026-10","2026-12"],"PLU1143126":[540,9.85,9.86,9.86,0.200,42.73,2.40,121.84,null,107,36,71,1,540,"≤11","≤43.8","0.1-2.5","2026-06","2026-09"],"PLU7574170":[5,7.01,6.98,6.96,0.080,72.94,1.31,207.54,null,2,2,0,0,5,"≤7.5","≤74.8","0.1-2.5","2026-01","2026-02"],"PLU8359156":[15,6.86,6.87,6.86,0.100,58.07,4.23,148.47,null,1,0,1,0,15,"≤8.3","≤59.8","0.1-2.5","2026-06","2026-06"],"PLU9574170":[5,8.97,8.98,8.96,0.090,72.87,5.22,267.22,null,1,1,0,5,5,"≤6.5","≤70.8","0.5-2.5g","2026-09","2026-09"],"PLW1143126":[105,9.85,9.89,9.89,0.170,42.93,2.91,122.60,null,21,8,13,0,105,"≤11","≤43.8","0.1-2.5","2026-04","2026-05"],"PLZ8559156":[100,8.07,8.07,8.03,0.200,57.99,1.89,167.94,162.80,20,11,9,2,100,"≤8.5","≤59.8","0.1-2.5","2026-05","2026-11"],"PNL1267102":[30,10.94,10.93,10.92,0.120,65.35,3.14,133.41,null,6,1,5,0,30,"≤12","≤67.8","0.5-2.5","2025-12","2026-11"],"PNL1270140":[70,10.83,10.84,10.83,0.100,68.65,8.47,196.91,192.97,11,0,11,0,70,"≤12","≤70.8","0.5-3.5","2025-12","2026-11"],"PNL6070140":[10,5.61,5.75,5.64,0.030,69.27,null,103.77,99.39,1,0,1,0,10,"≤12","≤70.8","0.5-3.5","2026-11","2026-11"],"PNL6570140":[83,6.32,6.29,6.30,0.190,68.60,2.90,115.45,110.49,14,6,8,5,83,"≤6.7","≤70.8","0.5-3.5","2026-06","2026-12"],"PNL9570140":[20,8.80,8.85,8.85,0.080,68.52,4.95,161.28,null,4,0,4,0,20,"≤9.7","≤70.8","0.5-2.5g","2026-10","2026-11"],"PNP1070130":[5,10.10,10.12,10.12,0.090,67.69,6.54,151.74,null,1,0,1,0,5,"≤11","≤70.8","0.1-2.5","2025-12","2025-12"],"PNP6570140":[185,5.85,5.82,5.83,0.160,68.70,2.23,98.73,94.08,33,26,6,1,185,"≤6.5","≤70.8","0.5-3.5","2025-08","2026-12"],"PNP956888":[12,8.95,8.97,8.99,0.160,66.87,4.83,87.15,null,2,0,2,0,12,"≤9.5","≤68.8","0.1-2.0","2025-12","2026-06"]};
+const CAPC={"PLC10248145":[56129,13125.8,216.1,1.65,12745,13417,9274,16338,[595,866,1139,1371,1866,2510,3407,4347,5259,5518,5749,5676,5304,4577,3529,2194]],"PLG5543126":[57459,4068.0,76.1,1.87,3936,4165,2652,4260,[411,504,851,1357,1862,1792,2200,3748,5068,6560,6808,6075,5898,5436,4275,2315]],"PLG8870170":[133908,12691.5,184.9,1.46,12415,12954,8208,13422,[931,1324,2410,3791,5784,8997,12778,14511,14280,13039,11774,11128,10288,8798,5678,3044]],"PLG9048145":[82300,6352.5,89.5,1.41,6217,6466,4167,6963,[603,709,882,1200,2007,3478,5360,7059,9013,10662,10655,10275,7449,4895,3031,1736]],"PLH1090190":[12465,22768.2,647.3,2.84,22154,23594,14878,25517,[43,162,367,619,1010,1454,1734,1698,1687,1329,811,420,194,154,175,108]],"PLH11105212":[11751,37727.6,661.1,1.75,36576,38650,24886,40997,[199,221,308,403,493,642,802,949,1071,1089,1135,1150,957,874,622,367]],"PLH8643126":[33337,6536.6,110.6,1.69,6420,6649,4299,7774,[163,263,438,719,1219,1770,2361,2946,3512,3790,4112,3745,2869,1935,1331,830]],"PLH1143126":[60849,7840.7,120.7,1.54,7685,7975,5149,8402,[364,612,942,1470,2205,3043,4203,5038,5937,6509,6930,6616,5908,4461,2679,1498]],"PLN10243126":[8768,5770.4,65.7,1.14,5681,5862,4270,6178,[146,250,352,513,593,728,859,892,766,786,679,570,490,425,223,144]],"PLN1043126":[37199,7211.2,178.8,2.48,6996,7405,4916,9240,[446,521,1103,1674,1888,2145,2220,2596,3216,3734,3903,3741,3258,2656,1703,907]],"PLN1067102":[1306,5476.5,286.4,5.23,5269,5727,3626,5804,[8,3,2,0,3,1,1,0,3,2,11,36,291,444,137,311]],"PLN1142126":[43690,6274.4,91.5,1.46,6126,6427,5202,6914,[819,1291,1875,2504,3243,3755,4156,4245,4238,3960,3342,2793,2206,1680,1129,709]],"PLN11543126":[7499,8245.7,111.4,1.35,8089,8398,5603,8536,[97,173,229,330,460,571,677,735,743,696,675,605,490,354,214,151]],"PLN6067102":[7655,4074.6,72.7,1.78,3981,4171,2813,4536,[169,275,430,565,645,787,959,1102,962,719,336,148,69,64,59,58]],"PLN7543126":[16795,3521.1,143.0,4.06,3302,3686,2230,3850,[777,1288,1249,1046,722,442,355,515,576,201,335,928,2203,2808,1903,777]],"PLN8048145":[10517,11627.9,136.3,1.17,11429,11783,8015,11961,[90,155,237,320,384,531,572,664,894,1075,1295,1270,1076,822,450,260]],"PLN8259156":[10242,8327.2,150.7,1.81,8216,8452,5704,9279,[118,184,349,449,627,810,942,978,1001,1000,877,773,640,496,360,229]],"PLN8643126":[16511,5005.6,80.6,1.61,4889,5122,3325,5457,[274,378,621,890,1112,1354,1512,1548,1773,1586,1354,1112,920,697,454,264]],"PLN9048145":[24466,6224.3,96.2,1.55,6086,6369,4084,7053,[432,631,842,1414,1882,2480,3423,3445,2982,2259,1503,896,527,309,239,222]],"PLN9086139":[33864,22757.0,247.1,1.09,22419,23095,15565,23868,[286,472,859,1300,1922,2711,3202,3746,3732,3669,3180,2660,2030,1346,893,506]],"PLN9248145":[11550,6672.5,118.5,1.78,6520,6873,4760,7034,[579,868,1040,1048,991,933,794,879,807,875,715,513,361,283,235,168]],"PLN9643126":[26869,10253.7,106.2,1.04,10090,10397,6737,10547,[237,390,559,816,1184,1641,2007,2454,2747,2823,2909,2529,2184,1617,1091,607]],"PLN4570140":[238372,4118.0,81.7,1.98,3983,4246,2679,4668,[4220,5656,7926,11875,14472,18257,21673,24883,24784,24714,21121,17075,13066,9328,6009,3785]],"PLN6070140":[81074,5207.4,92.7,1.78,5053,5350,3443,5833,[1259,1709,2517,3499,4588,6012,6913,8517,7996,8024,7597,6684,4984,3616,2507,1408]],"PLN626888":[43103,3137.1,70.2,2.24,3038,3234,2082,3504,[1229,2242,2950,3008,2710,2260,2277,2428,2913,3663,4030,3732,3077,2366,1616,878]],"PLN6570140":[61659,6186.3,111.2,1.8,6013,6364,4018,7156,[913,1446,2130,3155,4187,5076,6244,6688,6842,5997,5074,4034,2927,2062,1461,956]],"PLN9070140":[71845,8506.7,217.9,2.56,8185,8809,5656,9285,[1231,2056,3041,4210,5056,5312,5091,4950,4827,5154,5558,5968,5727,4991,3651,2154]],"PLR7543126":[9700,3440.0,48.8,1.42,3389,3498,2291,3852,[125,239,362,566,756,1031,1073,1029,978,909,712,571,390,262,185,125]],"PLR7843126":[9725,3952.3,35.2,0.89,3899,4015,3494,4085,[181,310,465,649,803,1007,1067,1067,970,725,569,435,340,321,259,168]],"PLR8243126":[9657,4209.2,31.1,0.74,4155,4259,4067,4312,[112,169,253,324,487,672,797,966,1123,1046,964,768,638,436,308,206]],"PLR8644145":[17209,5333.4,68.7,1.29,5232,5441,3770,5660,[149,252,384,646,1079,1593,1839,2018,1782,1812,1411,1125,865,773,496,295]],"PLR9048145":[20997,6306.6,75.3,1.19,6210,6410,4270,6910,[261,555,776,1105,1495,1838,2088,2170,2175,1927,1679,1373,1023,785,552,355]],"PLS1148117":[62637,9026.2,206.5,2.29,8835,9303,5880,10928,[634,1809,2580,3796,5870,7646,8889,8341,6453,4261,2425,1557,1437,1619,1636,1180]],"PLT80110165":[142181,25668.9,286.8,1.12,25202,26045,16752,28003,[1733,2363,3402,4526,5701,7449,9473,11586,13726,15039,15848,14715,12472,9255,5868,3340]],"PLT11444126":[418999,9280.9,84.7,0.91,9139,9406,6074,10250,[3716,6032,8929,12953,18315,25076,33036,40485,46253,48882,45961,39277,30597,21193,13641,7914]],"PLT11543126":[337842,9179.0,224.0,2.44,8783,9449,5752,10638,[6248,8936,10812,11491,13134,13357,14164,15484,19627,25002,33322,43780,44495,31758,20778,11950]],"PLU1143126":[488427,7977.3,107.0,1.34,7797,8141,5159,8704,[5780,8474,12399,17959,25356,33606,40980,49439,50952,51303,48172,41671,33250,24147,15878,9558]],"PLW1143126":[134843,8006.7,125.7,1.57,7828,8157,5211,8705,[1091,1475,2132,2978,4132,5963,8170,11732,14815,16447,16009,14449,11975,8610,5905,3567]],"PLZ8559156":[78782,10942.7,171.2,1.56,10683,11223,7723,11850,[917,1602,2788,4526,6308,7459,7958,7977,8170,7614,6640,4893,3621,2429,1639,1093]],"PNL1267102":[8980,4087.1,107.7,2.63,3904,4213,2728,5338,[42,67,89,124,163,210,216,500,728,901,1090,1266,1237,918,679,392]],"PNL1270140":[9070,6065.0,156.6,2.58,5826,6231,3927,7044,[46,42,60,70,115,170,283,317,497,935,1259,1506,1344,1067,687,310]],"PNL6570140":[40300,3528.6,76.8,2.18,3421,3635,2296,4072,[381,629,1121,1543,2120,2941,3516,4090,4308,4170,3785,3228,2646,1906,1429,875]],"PNL9570140":[154,4932.2,155.3,3.15,4649,5045,4103,5071,[1,0,1,1,1,2,3,4,6,8,11,6,3,4,44,51]],"PNP6570140":[134047,2776.2,36.3,1.31,2713,2826,1826,3252,[1124,1641,2065,2887,4256,5738,7836,10919,14219,15756,17340,14624,12178,9224,5874,3008]]};
+
+/* ===== 二封工序实测（桌面「二封工序.xlsx」→ 二封数据表，2025-08 ~ 2026-12） ===== */
+function codeOf(m){
+  const r = /^(P[A-Za-z]{1,3}\d{5,10})/.exec((m||'').replace(/[\u3000\s]/g,''));
+  return r ? r[1].toUpperCase() : '';
+}
+function erfOf(m){ return ERF[key(m)] || ERC[codeOf(m)] || null; }
+function erfHay(m){
+  const e = erfOf(m);
+  if(!e) return '';
+  return '二封 二封后 厚度 宽度 液失量 切边重量 ' + e[1] + ' ' + e[5] + ' ' + e[6];
+}
+function erfHTML(m){
+  const e = erfOf(m);
+  if(!e) return '';
+  const n=e[0], h=e[1], md=e[2], t=e[3], hsd=e[4], w=e[5], loss=e[6], w2=e[7], trim=e[8],
+        b=e[9], okb=e[10], ngb=e[11], over=e[12], nt=e[13],
+        thstd=e[14], wstd=e[15], lstd=e[16], d0=e[17], d1=e[18];
+  const f = (v, d) => (v==null ? '—' : v.toFixed(d));
+  const std = [];
+  if(thstd) std.push('厚'+thstd);
+  if(wstd)  std.push('宽'+wstd);
+  if(lstd)  std.push('液失'+lstd);
+  return '<div class="spec erf">'
+    + '<div class="sh"><span>二封工序 实测</span><span class="tag">'+n+' 只 / '+b+' 批</span></div>'
+    + '<div class="sgrid">'
+    +   '<div class="sitem wide"><span class="sk">二封后厚度 头 / 中 / 尾</span><span class="sv">'
+    +     f(h,2)+' / '+f(md,2)+' / '+f(t,2)+' <small>mm'+(hsd!=null?' · σ'+f(hsd,2):'')+'</small></span></div>'
+    +   '<div class="sitem"><span class="sk">二封后宽度</span><span class="sv">'+f(w,2)+' <small>mm</small></span></div>'
+    +   '<div class="sitem"><span class="sk">液失量</span><span class="sv">'+f(loss,2)+' <small>g</small></span></div>'
+    +   '<div class="sitem"><span class="sk">二封后重量</span><span class="sv">'+f(w2,2)+' <small>g</small></span></div>'
+    +   (trim==null ? '' : '<div class="sitem"><span class="sk">切边后重量</span><span class="sv">'+f(trim,2)+' <small>g</small></span></div>')
+    + '</div>'
+    + '<div class="smeta">'
+    +   (std.length ? '<span>标准 '+esc(std.join(' · '))+'</span>' : '')
+    +   (d0 ? '<span>'+d0+(d1 && d1!==d0 ? ' ~ '+d1 : '')+'</span>' : '')
+    +   '<span'+(ngb>okb?' class="bad"':'')+'>判定 OK '+okb+' / NG '+ngb+'</span>'
+    +   (over>0 ? '<span class="bad">厚度超标 '+over+'/'+nt+' 只</span>' : '')
+    + '</div>'
+    + '</div>';
+}
+
+const INJ={"plc10887187(30000mah)5c":[8,82.296,0.155,335.81,418.11,"82±0.2",6,8,1,2,0,"",""],"plc10974170(22000mah)7c":[4,60.745,0.066,255.13,315.88,"60.6±0.2",1,4,1,1,0,"",""],"plg1049155(9500mah)15c":[87,27.510,0.101,146.11,173.30,"27.5±0.2",5,87,9,26,0,"2025-08","2026-02"],"plg1059156(10000mah)25c":[117,34.982,0.106,162.97,197.32,"34.9±0.2",7,117,9,33,0,"2025-09","2025-12"],"plg11243126(7000mah)20c":[12,23.623,0.093,112.49,136.11,"23.6±0.2",0,12,1,3,0,"2025-11","2025-11"],"plg1174170(16000mah)15c":[172,51.901,0.258,257.28,310.85,"52±0.2",3,172,10,43,0,"2025-08","2025-10"],"plg1190190(22000mah)15c":[157,72.048,0.156,339.12,411.97,"72±0.2",8,157,8,40,0,"2025-08","2025-10"],"plg5543126(4000mah)20c":[4,11.715,0.040,62.20,73.91,"11.7±0.1",0,4,1,1,0,"",""],"plg6570140(6000mah)25c":[20,23.991,0.826,110.15,134.34,"24±0.2",2,20,4,5,0,"2025-08","2026-03"],"plg7050150(5000mah)30c":[8,20.358,0.126,90.41,110.77,"20.3±0.2",0,8,1,2,0,"",""],"plg8043126(4500mah)35c":[24,15.670,0.084,84.83,100.50,"15.7±0.2",0,24,1,6,0,"2025-11","2025-11"],"plg8050150(6200mah)25c":[16,24.714,0.430,101.63,126.35,"24.9±0.2",2,16,2,4,0,"2025-12","2025-12"],"plg8243126(4000mah)35c":[16,17.506,0.143,78.33,95.78,"17.5±0.2",5,16,1,4,0,"2025-11","2025-11"],"plg8248145(5000mah)35c":[62,21.423,0.098,97.10,118.54,"21.4±0.2",0,62,8,16,0,"2025-08","2025-12"],"plg8870170(12000mah)20c":[352,42.230,1.059,195.94,238.20,"42.3±0.2",7,352,23,89,0,"2025-08","2026-04"],"plg9048145(6000mah)35c":[148,23.984,0.340,109.17,134.52,"24±0.2",7,148,15,37,0,"2025-08","2026-01"],"plg9059156(8000mah)35c":[132,29.401,1.219,144.24,173.23,"29.5±0.2",2,132,11,39,0,"2025-08","2025-12"],"plg9074170(12000mah)20c":[377,45.953,0.934,206.97,253.16,"46.2±0.2",21,377,22,104,0,"2025-08","2026-03"],"plh1090190(22000mah)15c":[44,57.593,2.420,300.81,358.37,"55.2±0.2",1,44,4,14,0,"2025-11","2025-12"],"plh11105212(36000mah)10c":[110,89.691,3.238,468.06,554.98,"86.7±0.2",2,110,14,33,0,"2025-12","2026-01"],"plh5543126(4500mah)20c":[8,12.043,0.080,60.08,72.12,"12±0.2",0,8,2,2,0,"2025-08","2025-08"],"plh85111166(24000mah)5c":[24,60.145,1.370,303.03,363.18,"60.7±0.5",0,24,1,6,0,"",""],"plh8643126(6300mah)20c":[6,18.352,0.071,88.47,106.82,"18.3±0.2",0,6,1,2,0,"",""],"plh8643126-6300-20c":[6,18.352,0.071,88.47,106.82,"18.3±0.2",0,6,1,2,0,"",""],"plh9574170(16000mah)15c":[153,42.638,0.332,227.31,269.75,"42.4±0.2",1,153,11,41,0,"2025-08","2025-12"],"plh1143126(7500mah)25c":[875,20.426,0.405,107.02,127.39,"20.7±0.2",37,875,59,220,0,"2025-08","2026-04"],"pln1043126(7000mah)20c":[36,20.629,0.187,93.49,114.10,"20.8±0.2",0,36,5,9,0,"2025-08","2026-03"],"pln1067102(5200mah)60c":[4,28.123,0.046,103.55,131.68,"28±0.2",0,4,1,1,0,"2025-12","2025-12"],"pln1074158(21000mah)3c":[4,38.308,0.078,197.42,235.73,"38.3±0.2",0,4,1,1,0,"2026-01","2026-01"],"pln1142126(6000mah)20c":[20,23.065,0.080,95.38,118.44,"23±0.2",5,20,2,5,0,"",""],"pln11543126(8000mah)20c":[24,23.702,1.293,109.28,132.98,"23.2±0.2",6,24,3,6,0,"2025-10","2026-01"],"pln5642126(2600mah)60c":[8,11.976,0.099,51.96,63.93,"11.9±0.2",0,8,1,2,0,"2026-03","2026-03"],"pln6067102(4000mah)35c":[16,17.074,0.103,67.84,84.91,"17±0.2",0,16,2,4,0,"2025-11","2025-11"],"pln7543126(3300mah)60c":[24,16.187,0.446,63.70,79.88,"16.4±0.2",0,24,2,6,0,"2025-11","2026-04"],"pln776888(3700mah)60c":[4,17.977,0.079,71.02,88.99,"17.9",4,4,1,1,0,"2025-11","2025-11"],"pln8643126(5000mah)20c":[24,17.142,0.903,77.96,95.10,"16.5±0.2",1,24,2,6,0,"2025-11","2026-03"],"pln9048145(6000mah)35c":[20,26.497,0.087,99.80,126.30,"26.5±0.2",0,20,1,5,0,"2026-03","2026-03"],"pln9048145(6000mah)60c":[20,26.497,0.087,99.80,126.30,"26.5±0.2",0,20,1,5,0,"2026-03","2026-03"],"pln9248145(6500mah)20c":[92,27.135,0.101,107.71,134.85,"27.1±0.2",3,92,9,23,0,"2025-08","2025-10"],"pln4570140(4000mah)60c":[404,18.551,0.329,79.62,98.15,"18.5±0.2",7,404,22,101,0,"2025-08","2025-11"],"pln6070140(5000mah)60c":[276,23.438,0.228,95.94,119.39,"23.4±0.2",22,276,23,69,0,"2025-08","2026-01"],"pln626888(3000mah)60c":[32,14.999,0.695,58.93,73.97,"14.4±0.2",1,32,3,8,0,"2025-10","2025-11"],"pln6570140(6000mah)35c":[404,24.908,0.266,107.65,132.50,"24.9±0.2",18,404,27,102,0,"2025-10","2025-12"],"pln9070140(8000mah)35c":[236,35.068,0.114,149.75,184.83,"35±0.2",5,236,18,59,0,"2025-08","2026-01"],"plq9359156(10000mah)20c":[3,35.767,0.112,151.80,187.57,"35.8±0.2",0,3,1,1,0,"",""],"plr1059156(10000mah)25c":[6,34.955,0.112,150.88,185.83,"34.9±0.2",0,6,1,2,0,"",""],"plr1174170(16000mah)15c":[8,48.421,4.423,222.75,271.18,"52.5±0.2",0,8,2,3,0,"",""],"plr7543126(3300mah)35c":[20,13.953,0.081,61.56,75.51,"13.9±0.2",0,20,1,5,0,"2026-03","2026-03"],"plr8248145(5000mah)35c":[8,21.385,0.105,91.59,112.97,"21.4±0.2",0,8,1,2,0,"",""],"plr8644145(5000mah)35c":[28,22.055,0.097,91.21,113.26,"22±0.2",0,28,5,7,0,"",""],"plr9048145(6000mah)35c":[40,24.148,0.099,102.78,126.93,"24.1±0.2",1,40,3,10,0,"2026-03","2026-03"],"plr9059156(8000mah)35c":[12,30.794,0.062,144.51,177.53,"30.7±0.2",0,12,2,4,0,"",""],"pls1049155(9500mah)15c":[31,28.055,0.077,142.87,170.93,"28±0.2",0,31,6,10,0,"",""],"pls1059156(10000mah)25c":[40,35.355,0.432,154.44,189.79,"35.5±0.2",1,40,1,10,0,"2026-04","2026-04"],"pls1148117(9000mah)5c":[1016,21.883,0.858,119.26,141.09,"22.5±0.2",28,1016,96,255,0,"2026-01","2026-04"],"pls9059156(8000mah)35c":[8,30.206,0.081,135.71,165.92,"30.1±0.2",0,8,2,2,0,"",""],"pls9074170(12000mah)20c":[38,48.147,0.086,190.52,238.66,"48.1±0.2",0,38,3,10,0,"2025-12","2026-03"],"plt7574170(12000mah)15c":[52,32.957,1.547,177.42,210.38,"31.9±0.2",0,52,4,14,0,"",""],"plt80110165(24000mah)5c":[2011,62.436,0.475,303.75,366.12,"62.1±0.5",50,2011,122,515,6,"2025-12","2026-03"],"plt11543126(8500mah)15c":[808,22.587,0.520,119.82,142.67,"22.4±0.2",92,808,70,204,0,"2025-12","2026-04"],"plu1049155(9500mah)20c":[4,29.310,0.053,131.30,160.61,"29.2±0.2",0,4,1,1,0,"",""],"plu1143126(7500mah)25c":[292,20.956,0.440,103.29,124.25,"20.5±0.2",1,292,26,73,0,"",""],"plu7574170(12000mah)15c":[36,31.958,0.180,176.34,208.27,"31.9±0.2",1,36,4,10,0,"2026-01","2026-02"],"plu8359156(9000mah)25c":[8,28.752,0.097,123.43,152.18,"28.7±0.2",0,8,1,2,0,"",""],"plw1143126(7500mah)25c":[404,20.954,0.622,104.31,125.27,"21.3±0.2",11,404,38,101,0,"2026-03","2026-04"],"plz8559156(10000mah)20c":[140,29.003,0.358,140.88,169.89,"28.8±0.2",3,140,29,49,1,"",""],"pnl1267102(4000mah)40c":[8,30.764,0.044,110.60,141.36,"30.7±0.2",0,8,1,2,0,"2025-12","2025-12"],"pnl6570140(3300mah)40c":[6,25.160,0.072,96.54,121.70,"25.1±0.2",0,6,2,2,0,"",""]};
+const INJC={"PLC10887187":[8,82.296,0.155,335.81,418.11,"82±0.2",6,8,1,2,0,"",""],"PLC10974170":[4,60.745,0.066,255.13,315.88,"60.6±0.2",1,4,1,1,0,"",""],"PLG10243126":[8,19.525,0.101,93.33,112.85,"19.5±0.2",0,8,1,2,0,"2025-11","2025-11"],"PLG1044135":[3,21.237,0.171,108.16,129.56,"21.4±0.2",1,3,1,1,0,"2026-01","2026-01"],"PLG1049155":[87,27.510,0.101,146.11,173.30,"27.5±0.2",5,87,9,26,0,"2025-08","2026-02"],"PLG10590190":[12,65.926,0.107,319.28,385.23,"66±0.2",0,12,1,3,0,"2025-10","2025-10"],"PLG1059156":[117,34.982,0.106,162.97,197.32,"34.9±0.2",7,117,9,33,0,"2025-09","2025-12"],"PLG11243126":[12,23.623,0.093,112.49,136.11,"23.6±0.2",0,12,1,3,0,"2025-11","2025-11"],"PLG1174170":[172,51.901,0.258,257.28,310.85,"52±0.2",3,172,10,43,0,"2025-08","2025-10"],"PLG1190190":[157,72.048,0.156,339.12,411.97,"72±0.2",8,157,8,40,0,"2025-08","2025-10"],"PLG506080":[4,10.177,0.146,42.41,52.59,"10.1±0.2",2,4,1,1,0,"2025-12","2025-12"],"PLG5543126":[4,11.715,0.040,62.20,73.91,"11.7±0.1",0,4,1,1,0,"",""],"PLG6070140":[4,23.468,0.033,96.69,120.15,"23.4±0.2",0,4,1,1,0,"2025-08","2025-08"],"PLG644145":[4,21.010,0.073,97.02,118.03,"21±0.2",0,4,1,1,0,"2025-09","2025-09"],"PLG656080":[24,12.331,0.071,52.12,64.45,"12.3±0.1",3,24,2,6,0,"2025-11","2025-11"],"PLG6570140":[20,23.991,0.826,110.15,134.34,"24±0.2",2,20,4,5,0,"2025-08","2026-03"],"PLG703496":[4,8.973,0.030,37.02,45.99,"9.1±0.2",0,4,1,1,0,"2025-11","2025-11"],"PLG7050150":[8,20.358,0.126,90.41,110.77,"20.3±0.2",0,8,1,2,0,"",""],"PLG7074170":[8,46.274,0.121,208.14,254.44,"46.2±0.2",0,8,1,2,0,"2025-10","2025-10"],"PLG7543126":[48,13.775,0.085,66.96,80.73,"13.8±0.2",0,48,4,12,0,"2025-11","2025-11"],"PLG7842126":[8,16.190,0.114,79.86,96.05,"16.1±0.2",0,8,1,2,0,"2025-11","2025-11"],"PLG7843126":[4,16.137,0.077,79.71,95.85,"16.1±0.2",0,4,1,1,0,"2025-11","2025-11"],"PLG80110165":[4,62.720,0.066,301.97,364.69,"62.7±0.5",0,4,1,1,0,"",""],"PLG8043126":[24,15.670,0.084,84.83,100.50,"15.7±0.2",0,24,1,6,0,"2025-11","2025-11"],"PLG8050150":[16,24.714,0.430,101.63,126.35,"24.9±0.2",2,16,2,4,0,"2025-12","2025-12"],"PLG8234106":[4,13.160,0.127,51.84,65.00,"13.1±0.2",0,4,1,1,0,"2025-12","2025-12"],"PLG8243126":[16,17.506,0.143,78.33,95.78,"17.5±0.2",5,16,1,4,0,"2025-11","2025-11"],"PLG8248145":[62,21.423,0.098,97.10,118.54,"21.4±0.2",0,62,8,16,0,"2025-08","2025-12"],"PLG8643126":[16,18.399,0.090,81.29,99.69,"18.5±0.2",0,16,1,4,0,"2025-11","2025-11"],"PLG8644145":[64,21.023,0.095,97.03,118.06,"21±0.2",2,64,5,16,0,"2025-09","2025-11"],"PLG8870170":[352,42.230,1.059,195.94,238.20,"42.3±0.2",7,352,23,89,0,"2025-08","2026-04"],"PLG9048145":[148,23.984,0.340,109.17,134.52,"24±0.2",7,148,15,37,0,"2025-08","2026-01"],"PLG9059156":[132,29.401,1.219,144.24,173.23,"29.5±0.2",2,132,11,39,0,"2025-08","2025-12"],"PLG9074170":[377,45.953,0.934,206.97,253.16,"46.2±0.2",21,377,22,104,0,"2025-08","2026-03"],"PLG9574170":[4,43.152,0.024,227.94,271.17,"43±0.2",0,4,1,1,0,"2025-08","2025-08"],"PLH105105212":[16,77.655,0.264,433.62,511.27,"77.5±0.2",4,16,1,4,0,"2025-10","2025-10"],"PLH1054585":[8,12.061,2.228,57.54,69.60,"14±0.2",4,8,1,2,0,"2025-11","2025-11"],"PLH10590190":[8,68.481,0.063,336.21,404.69,"68.5±0.2",0,8,1,2,0,"2025-11","2025-11"],"PLH1090190":[44,57.593,2.420,300.81,358.37,"55.2±0.2",1,44,4,14,0,"2025-11","2025-12"],"PLH11105212":[110,89.691,3.238,468.06,554.98,"86.7±0.2",2,110,14,33,0,"2025-12","2026-01"],"PLH1143126":[875,20.426,0.405,107.02,127.39,"20.7±0.2",37,875,59,220,0,"2025-08","2026-04"],"PLH115143126":[12,22.787,0.219,117.60,140.39,"22.8±0.2",0,12,2,3,0,"2025-12","2025-12"],"PLH11543126":[761,22.860,0.116,116.81,139.54,"22.8±0.2",17,761,54,192,0,"2025-08","2025-12"],"PLH1190190":[12,56.714,2.201,301.53,358.25,"55.2±0.2",0,12,2,3,0,"2025-12","2025-12"],"PLH5543126":[8,12.043,0.080,60.08,72.12,"12±0.2",0,8,2,2,0,"2025-08","2025-08"],"PLH5643126":[4,12.245,0.066,61.44,73.68,"12.2±0.2",0,4,1,1,0,"2025-12","2025-12"],"PLH5944126":[4,12.770,0.077,63.91,76.68,"12.6±0.2",2,4,1,1,0,"2025-12","2025-12"],"PLH6070140":[8,23.442,0.070,96.30,119.76,"23.4±0.2",0,8,2,2,0,"2025-08","2025-08"],"PLH6570140":[8,24.584,0.403,108.64,133.23,"24.9±0.2",1,8,2,2,0,"2025-09","2025-10"],"PLH7574170":[74,31.904,1.418,173.36,206.88,"30.7±0.2",2,74,5,20,0,"2025-08","2025-11"],"PLH80110165":[2469,60.739,0.227,300.72,360.86,"60.7±0.5",33,2469,83,621,0,"2025-08","2025-12"],"PLH85111166":[24,60.145,1.370,303.03,363.18,"60.7±0.5",0,24,1,6,0,"",""],"PLH8559156":[68,28.177,0.114,151.51,180.45,"28.1±0.2",8,68,5,19,0,"2025-09","2025-11"],"PLH8574170":[4,42.240,0.073,228.45,270.69,"42.4±0.2",0,4,1,1,0,"2025-10","2025-10"],"PLH8643126":[6,18.352,0.071,88.47,106.82,"18.3±0.2",0,6,1,2,0,"",""],"PLH9574170":[153,42.638,0.332,227.31,269.75,"42.4±0.2",1,153,11,41,0,"2025-08","2025-12"],"PLN1043126":[36,20.629,0.187,93.49,114.10,"20.8±0.2",0,36,5,9,0,"2025-08","2026-03"],"PLN1067102":[4,28.123,0.046,103.55,131.68,"28±0.2",0,4,1,1,0,"2025-12","2025-12"],"PLN1074158":[4,38.308,0.078,197.42,235.73,"38.3±0.2",0,4,1,1,0,"2026-01","2026-01"],"PLN1142126":[20,23.065,0.080,95.38,118.44,"23±0.2",5,20,2,5,0,"",""],"PLN11543126":[24,23.702,1.293,109.28,132.98,"23.2±0.2",6,24,3,6,0,"2025-10","2026-01"],"PLN4070140":[4,18.562,0.059,78.64,97.20,"18.5±0.2",0,4,1,1,0,"2025-08","2025-08"],"PLN4570140":[404,18.551,0.329,79.62,98.15,"18.5±0.2",7,404,22,101,0,"2025-08","2025-11"],"PLN506080":[32,10.029,0.090,41.77,51.78,"10.1±0.2",0,32,3,8,0,"2025-11","2025-11"],"PLN5642126":[8,11.976,0.099,51.96,63.93,"11.9±0.2",0,8,1,2,0,"2026-03","2026-03"],"PLN6067102":[16,17.074,0.103,67.84,84.91,"17±0.2",0,16,2,4,0,"2025-11","2025-11"],"PLN6070102":[4,17.078,0.085,67.93,85.01,"17±0.2",0,4,1,1,0,"",""],"PLN6070140":[276,23.438,0.228,95.94,119.39,"23.4±0.2",22,276,23,69,0,"2025-08","2026-01"],"PLN626888":[32,14.999,0.695,58.93,73.97,"14.4±0.2",1,32,3,8,0,"2025-10","2025-11"],"PLN6567102":[8,17.926,0.036,76.78,94.70,"17.9±0.2",0,8,1,2,0,"2025-11","2025-11"],"PLN6570140":[404,24.908,0.266,107.65,132.50,"24.9±0.2",18,404,27,102,0,"2025-10","2025-12"],"PLN7543126":[24,16.187,0.446,63.70,79.88,"16.4±0.2",0,24,2,6,0,"2025-11","2026-04"],"PLN7548145":[4,21.800,0.037,86.33,108.13,"21.7±0.2",0,4,1,1,0,"2025-11","2025-11"],"PLN776888":[4,17.977,0.079,71.02,88.99,"17.9",4,4,1,1,0,"2025-11","2025-11"],"PLN8643126":[24,17.142,0.903,77.96,95.10,"16.5±0.2",1,24,2,6,0,"2025-11","2026-03"],"PLN9048145":[20,26.497,0.087,99.80,126.30,"26.5±0.2",0,20,1,5,0,"2026-03","2026-03"],"PLN9070140":[236,35.068,0.114,149.75,184.83,"35±0.2",5,236,18,59,0,"2025-08","2026-01"],"PLN9248145":[92,27.135,0.101,107.71,134.85,"27.1±0.2",3,92,9,23,0,"2025-08","2025-10"],"PLNH7574170":[4,33.565,0.050,174.98,208.54,"33.5±0.2",0,4,1,1,0,"2025-08","2025-08"],"PLQ9359156":[3,35.767,0.112,151.80,187.57,"35.8±0.2",0,3,1,1,0,"",""],"PLR1059156":[6,34.955,0.112,150.88,185.83,"34.9±0.2",0,6,1,2,0,"",""],"PLR1174170":[8,48.421,4.423,222.75,271.18,"52.5±0.2",0,8,2,3,0,"",""],"PLR7543126":[20,13.953,0.081,61.56,75.51,"13.9±0.2",0,20,1,5,0,"2026-03","2026-03"],"PLR8248145":[8,21.385,0.105,91.59,112.97,"21.4±0.2",0,8,1,2,0,"",""],"PLR8644145":[28,22.055,0.097,91.21,113.26,"22±0.2",0,28,5,7,0,"",""],"PLR8644146":[4,22.100,0.092,91.30,113.41,"22±0.2",1,4,1,1,0,"",""],"PLR9048145":[40,24.148,0.099,102.78,126.93,"24.1±0.2",1,40,3,10,0,"2026-03","2026-03"],"PLR9059156":[12,30.794,0.062,144.51,177.53,"30.7±0.2",0,12,2,4,0,"",""],"PLS1049155":[31,28.055,0.077,142.87,170.93,"28±0.2",0,31,6,10,0,"",""],"PLS1059156":[40,35.355,0.432,154.44,189.79,"35.5±0.2",1,40,1,10,0,"2026-04","2026-04"],"PLS1148117":[1016,21.883,0.858,119.26,141.09,"22.5±0.2",28,1016,96,255,0,"2026-01","2026-04"],"PLS9048145":[332,23.689,1.273,110.39,134.47,"22.7±0.2",13,332,19,88,0,"2025-10","2025-11"],"PLS9059156":[8,30.206,0.081,135.71,165.92,"30.1±0.2",0,8,2,2,0,"",""],"PLS9074170":[38,48.147,0.086,190.52,238.66,"48.1±0.2",0,38,3,10,0,"2025-12","2026-03"],"PLT1148117":[4,23.265,2.586,118.39,140.41,"22±0.2",1,4,1,1,0,"2026-03","2026-03"],"PLT11543126":[808,22.587,0.520,119.82,142.67,"22.4±0.2",92,808,70,204,0,"2025-12","2026-04"],"PLT7574170":[52,32.957,1.547,177.42,210.38,"31.9±0.2",0,52,4,14,0,"",""],"PLT80110165":[2011,62.436,0.475,303.75,366.12,"62.1±0.5",50,2011,122,515,6,"2025-12","2026-03"],"PLU1049155":[4,29.310,0.053,131.30,160.61,"29.2±0.2",0,4,1,1,0,"",""],"PLU1143126":[292,20.956,0.440,103.29,124.25,"20.5±0.2",1,292,26,73,0,"",""],"PLU7574170":[36,31.958,0.180,176.34,208.27,"31.9±0.2",1,36,4,10,0,"2026-01","2026-02"],"PLU8359156":[8,28.752,0.097,123.43,152.18,"28.7±0.2",0,8,1,2,0,"",""],"PLW1143126":[404,20.954,0.622,104.31,125.27,"21.3±0.2",11,404,38,101,0,"2026-03","2026-04"],"PLW4570140":[4,18.500,0.042,79.73,98.23,"18.5±0.2",0,4,1,1,0,"2025-10","2025-10"],"PLY1043126":[4,22.658,0.104,94.72,117.37,"22.7±0.2",0,4,1,1,0,"2025-12","2025-12"],"PLY6843126":[8,16.098,0.066,65.47,81.57,"16±0.2",0,8,1,2,0,"2025-12","2025-12"],"PLY7548145":[12,22.408,0.089,92.36,114.77,"22.5±0.2",0,12,1,3,0,"2025-12","2025-12"],"PLY7943126":[4,20.010,0.087,76.65,96.66,"20±0.2",0,4,1,1,0,"2025-12","2025-12"],"PLZ8559156":[140,29.003,0.358,140.88,169.89,"28.8±0.2",3,140,29,49,1,"",""],"PNL1267102":[8,30.764,0.044,110.60,141.36,"30.7±0.2",0,8,1,2,0,"2025-12","2025-12"],"PNL6570140":[6,25.160,0.072,96.54,121.70,"25.1±0.2",0,6,2,2,0,"",""]};
+
+/* ===== 注液工序实测（桌面「二封工序.xlsx」→ 注液数据表） ===== */
+function injOf(m){ return INJ[key(m)] || INJC[codeOf(m)] || null; }
+function injHay(m){
+  const e = injOf(m);
+  if(!e) return '';
+  return '注液 注液量 注液前 注液后 ' + e[1] + ' ' + e[3] + ' ' + e[4];
+}
+function injHTML(m){
+  const e = injOf(m);
+  if(!e) return '';
+  const n=e[0], mean=e[1], sd=e[2], pre=e[3], post=e[4], std=e[5],
+        over=e[6], nchk=e[7], b=e[8], ok=e[9], ng=e[10], d0=e[11], d1=e[12];
+  const f = (v, d) => (v==null ? '—' : v.toFixed(d));
+  let html = '<div class="spec inj">'
+    + '<div class="sh"><span>注液工序 实测</span><span class="tag">'+n+' 只 / '+b+' 批</span></div>'
+    + '<div class="sgrid">'
+    +   '<div class="sitem wide"><span class="sk">单只注液量</span><span class="sv">'+f(mean,2)
+    +     ' <small>g'+(sd!=null?' · σ'+f(sd,2):'')+(std?' · 标准 '+esc(std):'')+'</small></span></div>'
+    +   '<div class="sitem"><span class="sk">注液前重量</span><span class="sv">'+f(pre,2)+' <small>g</small></span></div>'
+    +   '<div class="sitem"><span class="sk">注液后重量</span><span class="sv">'+f(post,2)+' <small>g</small></span></div>'
+    + '</div>'
+    + '<div class="smeta">'
+    +   (over!=null ? '<span'+(over/nchk>0.05?' class="bad"':'')+'>超标准 '+over+'/'+nchk
+           +'（'+(over/nchk*100).toFixed(1)+'%）</span>' : '')
+    +   (ok+ng>0 ? '<span>判定 OK '+ok+' / NG '+ng+'</span>' : '')
+    +   (d0 ? '<span>'+d0+(d1 && d1!==d0 ? ' ~ '+d1 : '')+'</span>' : '')
+    + '</div>'
+    + '</div>';
+  return html;
+}
+
+const elQ = document.getElementById('q');
+const elList = document.getElementById('list');
+const elSpecs = document.getElementById('specs');
+const elHint = document.getElementById('hint');
+const elChips = document.getElementById('chips');
+const elClr = document.getElementById('clr');
+const elPrefix = document.getElementById('prefixes');
+const elPairs = document.getElementById('pairs');
+const elSubSeg = document.getElementById('subseg');
+const elPairList = document.getElementById('pairlist');
+const elSeg = document.getElementById('seg');
+const elTop = document.getElementById('totop');
+const elToast = document.getElementById('toast');
+
+let filter = 'all';
+let view = 'models';
+let pairMode = 'pos';
+
+const FILTERS = [
+  {id:'all', label:'全部'},
+  {id:'li',  label:'锂离子'},
+  {id:'na',  label:'钠离子'},
+  {id:'chg', label:'有变更'},
+  {id:'cap', label:'有容量分布'},
+  {id:'er', label:'有二封'},
+  {id:'inj', label:'有注液'}
+];
+
+function norm(s){
+  return (s||'').toString()
+    .replace(/[\uFF08\uFF09]/g,'(').replace(/[\uFF0F]/g,'/').replace(/[\uFF0D\u2013\u2014]/g,'-')
+    .replace(/[\u3000\s]/g,'').toLowerCase();
+}
+
+function countOf(id){
+  if(id==='li') return DATA.filter(d=>d.t==='li').length;
+  if(id==='na') return DATA.filter(d=>d.t==='na').length;
+  if(id==='chg') return DATA.filter(d=>d.chg).length;
+  if(id==='cap') return DATA.filter(d=>!!capOf(d.m)).length;
+  if(id==='er') return DATA.filter(d=>!!erfOf(d.m)).length;
+  if(id==='inj') return DATA.filter(d=>!!injOf(d.m)).length;
+  return DATA.length;
+}
+
+function renderChips(){
+  elChips.innerHTML = FILTERS.map(f=>{
+    const on = f.id===filter ? ' on' : '';
+    return '<button class="chip'+on+'" data-f="'+f.id+'"><span>'+f.label+' '+countOf(f.id)+'</span></button>';
+  }).join('');
+}
+
+function matchFilter(d){
+  if(filter==='li') return d.t==='li';
+  if(filter==='na') return d.t==='na';
+  if(filter==='chg') return !!d.chg;
+  if(filter==='cap') return !!capOf(d.m);
+  if(filter==='er') return !!erfOf(d.m);
+  if(filter==='inj') return !!injOf(d.m);
+  return true;
+}
+
+function esc(s){
+  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function badge(d){
+  if(d.t==='na') return '<span class="badge na"><span>钠离子</span></span>';
+  return '<span class="badge li"><span>锂离子</span></span>';
+}
+
+/* 匹配用归一化：全角括号一律转半角（不能像 norm 那样把 ） 也变成 ( ） */
+function key(s){
+  return (s||'').toString()
+    .replace(/\uFF08/g,'(').replace(/\uFF09/g,')').replace(/\uFF0F/g,'/')
+    .replace(/[\u3000\s]/g,'').toLowerCase();
+}
+
+function specOf(m){
+  const k = key(m);
+  return SPEC[k] || (SPECALIAS[k] ? SPEC[SPECALIAS[k]] : null);
+}
+
+function isAliasSpec(m){ return !SPEC[key(m)] && !!SPECALIAS[key(m)]; }
+
+function num(v){ return v==null ? '—' : String(v); }
+
+function specHTML(rec){
+  if(!rec) return '';
+  const onlyHead = (rec.md==null && rec.t==null);
+  const th = onlyHead ? num(rec.h) : num(rec.h)+' / '+num(rec.md)+' / '+num(rec.t);
+  const meta = [];
+  if(rec.n) meta.push(rec.n+' 只');
+  if(rec.b) meta.push(rec.b+' 批');
+  if(rec.d) meta.push('最新 '+rec.d);
+  if(rec.code) meta.push('工艺编号 '+rec.code);
+  return '<div class="spec">'
+    + '<div class="sh"><span>尺寸 / 重量 / 内阻 实测</span><span class="tag">'+(onlyHead?'仅头厚':'头/中/尾 均值')+'</span></div>'
+    + '<div class="sgrid">'
+    +   '<div class="sitem wide"><span class="sk">厚度 头 / 中 / 尾</span><span class="sv">'+th+(th==='—'?'':' <small>mm</small>')+'</span></div>'
+    +   '<div class="sitem wide"><span class="sk">宽 × 高</span><span class="sv">'+num(rec.w)+' × '+num(rec.ht)+' <small>mm</small></span></div>'
+    +   '<div class="sitem"><span class="sk">重量</span><span class="sv">'+num(rec.wt)+(rec.wt==null?'':' <small>g</small>')+'</span></div>'
+    +   '<div class="sitem"><span class="sk">内阻</span><span class="sv">'+num(rec.ir)+(rec.ir==null?'':' <small>mΩ</small>')+'</span></div>'
+    + '</div>'
+    + (meta.length ? '<div class="smeta">'+meta.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>' : '')
+    + '</div>';
+}
+
+function card(d){
+  const pv = d.p ? '<div class="v" data-copy="'+esc(d.p)+'">'+esc(d.p)+'</div>'
+                 : '<div class="v muted"><span>原表未填体系，待核实</span></div>';
+  const nv = d.n ? '<div class="v" data-copy="'+esc(d.n)+'">'+esc(d.n)+'</div>'
+                 : '<div class="v muted"><span>原表未填体系，待核实</span></div>';
+  let html = '<article class="card'+(d.chg?' changed':'')+'">'
+    + '<div class="r1"><div class="model" data-copy="'+esc(d.m)+'">'+esc(d.m)+'</div>'+badge(d)+'</div>'
+    + '<div class="kv"><div class="k"><span>正极体系</span></div>'+pv+'</div>'
+    + '<div class="kv"><div class="k"><span>负极体系</span></div>'+nv+'</div>'
+    + '<div class="foils">'
+    +   '<div class="foil"><span class="fk">铝箔 规格</span><span class="fv">'+esc(d.al||'—')+'</span></div>'
+    +   '<div class="foil"><span class="fk">铜箔 规格</span><span class="fv">'+esc(d.cu||'—')+'</span></div>'
+    + '</div>'
+    + specHTML(specOf(d.m))
+    + injHTML(d.m)
+    + erfHTML(d.m)
+    + capHTML(d)
+    + (isAliasSpec(d.m) ? '<div class="snone">实测表记作 PLh11543126(8500mAh)15C，首字母不同，按尺寸+容量推定为同一型号</div>' : '')
+    + '<div class="meta"><span>'+d.cnt+' 批</span>'
+    +   (d.cap ? '<span>'+esc(d.cap)+'mAh</span>' : '')
+    +   (d.rate ? '<span>'+esc(d.rate)+'</span>' : '')
+    +   '<span>首次 '+esc(d.first)+'</span><span>最近 '+esc(d.mon)+'</span></div>';
+  if(d.chg && d.hist){
+    html += '<div class="note warnnote"><span class="lab">体系变更：</span>'+esc(d.hist)+'</div>';
+  }
+  if(d.note){
+    html += '<div class="note warnnote">'+esc(d.note)+'</div>';
+  }
+  if(d.alt){
+    html += '<div class="note"><span class="lab">其他写法：</span>'+esc(d.alt)+'</div>';
+  }
+  return html + '</article>';
+}
+
+function prefixHint(q){
+  const n = norm(q).toUpperCase();
+  if(!n.startsWith('P') || n.length < 3) return '';
+  const rules = {
+    'PLN':['三元 NCM（07/09/11/17/18）','C-21-01 或 C-11/C-16 系'],
+    'PLC':['NCM-19-01/02','C-11/C-16/C-19/C-23'],
+    'PLG':['单一钴酸锂 LCO-09/11/15','C-16-01 或 C-11/C-16-03'],
+    'PLR':['LCO-09 掺三元','C-21-01 或 C-16-01'],
+    'PLH':['LCO-13-01','C-11/C-16-03'],
+    'PLS':['LCO-09/11/15 + NCM-07-01','C-11/C-16-03 或 C-16-01'],
+    'PLT':['LCO-13/18 + NCM-19','C-11/C-16-03'],
+    'PLU':['LCO-13/18 + NCM-19','C-11/C-16-03'],
+    'PLW':['LCO-13 + NCM-19-03','C-11/C-16-03'],
+    'PLZ':['LCO-13/18 + NCM-19','C-11/C-16-03'],
+    'PLQ':['LCO-09 / NCM-07-01','C-16-01'],
+    'PNL':['层氧钠电 Na-01-03','YT-05-02'],
+    'PNP':['聚阴钠电 NFPP-01-0x','YT-05-02']
+  };
+  const keys = Object.keys(rules);
+  const key = keys.find(k=>n.startsWith(k));
+  if(!key) return '';
+  const r = rules[key];
+  return '<br>按前缀 <b>'+key+'</b> 规律，这类一般是 <b>'+r[0]+'</b> + <b>'+r[1]+'</b>，具体批次牌号以工艺卡为准。';
+}
+
+function filteredData(){
+  const q = elQ.value.trim();
+  const toks = q.split(/\s+/).map(norm).filter(Boolean);
+  return DATA.filter(d=>{
+    if(!matchFilter(d)) return false;
+    if(!toks.length) return true;
+    const sp = specOf(d.m);
+    const spTxt = sp ? [sp.h,sp.md,sp.t,sp.w,sp.ht,sp.wt,sp.ir,'实测 尺寸 厚度 重量 内阻'].join(' ') : '';
+    const hay = norm([d.m,d.p,d.n,d.al,d.cu,d.cap,d.rate,d.pre,d.hist||'',d.alt||'',spTxt,capHay(d.m),erfHay(d.m),injHay(d.m),
+      d.t==='na'?'钠离子 钠电 钠':'锂离子 锂电 锂'].join(' '));
+    return toks.every(t=>hay.indexOf(t)>=0);
+  });
+}
+
+/* ---- 前缀 × 体系 统计 ---- */
+function groupByPrefix(rows){
+  const m = new Map();
+  rows.forEach(d=>{
+    let g = m.get(d.pre);
+    if(!g){ g = {pre:d.pre, n:0, li:0, na:0, pos:new Map(), neg:new Map(), items:[]}; m.set(d.pre,g); }
+    g.n++; g[d.t]++; g.items.push(d);
+    const pk = d.p || '（未填）', nk = d.n || '（未填）';
+    g.pos.set(pk, (g.pos.get(pk)||0)+1);
+    g.neg.set(nk, (g.neg.get(nk)||0)+1);
+  });
+  return Array.from(m.values()).sort((a,b)=> b.n-a.n || a.pre.localeCompare(b.pre));
+}
+
+function barRows(map, limit, cls){
+  const arr = Array.from(map.entries()).sort((a,b)=> b[1]-a[1]);
+  const total = arr.reduce((s,x)=>s+x[1],0);
+  const top = arr.slice(0, limit);
+  const max = top.length ? top[0][1] : 1;
+  const html = top.map(([k,v])=>{
+    const pct = Math.round(v/total*100);
+    const w = Math.max(4, Math.round(v/max*100));
+    return '<div class="prow '+cls+'"><div class="ptop"><span class="pn">'+esc(k)+'</span>'
+      + '<span class="pd">'+v+' / '+total+' · '+pct+'%</span></div>'
+      + '<div class="bar"><i style="width:'+w+'%"></i></div></div>';
+  }).join('');
+  return html + (arr.length > limit
+    ? '<div class="pmore">另有 '+(arr.length-limit)+' 种组合，点卡片看型号清单</div>' : '');
+}
+
+function trend(map, n, label){
+  const arr = Array.from(map.entries()).sort((a,b)=> b[1]-a[1]);
+  if(!arr.length) return '';
+  const [k,v] = arr[0];
+  const r = v/n;
+  if(arr.length === 1) return label + ' <b>100%</b> 是 <b>'+esc(k)+'</b>';
+  if(r >= 0.6) return label + '以 <b>'+esc(k)+'</b> 为主（'+v+'/'+n+'）';
+  if(r >= 0.4) return label + '最常见 <b>'+esc(k)+'</b>（'+v+'/'+n+'，混用多）';
+  return label + '不固定，<b>'+esc(k)+'</b> 最多（'+v+'/'+n+'）';
+}
+
+function familyOf(p){
+  if(!p) return ['未填'];
+  const set = new Set();
+  p.split('/').forEach(t=>{
+    const s = t.trim();
+    let f = '';
+    if(/^NCM/i.test(s)) f = 'NCM';
+    else if(/^LCO/i.test(s)) f = 'LCO';
+    else if(/^NFPP/i.test(s)) f = 'NFPP';
+    else if(/^Na-/i.test(s)) f = 'Na';
+    else if(/^CO\+N/i.test(s)) f = 'CO+N';
+    else f = s.split('-')[0].toUpperCase();
+    set.add(f);
+  });
+  return Array.from(set);
+}
+
+const FAM_NAME = {NCM:'NCM 三元', LCO:'LCO 钴酸锂', NFPP:'NFPP 聚阴离子', Na:'Na 层氧', 'CO+N':'CO+N 混掺'};
+
+function famRow(items){
+  const cnt = new Map();
+  items.forEach(d=>{
+    familyOf(d.p).forEach(f=> cnt.set(f, (cnt.get(f)||0)+1));
+  });
+  if(!cnt.size) return '';
+  const arr = Array.from(cnt.entries()).sort((a,b)=> b[1]-a[1]);
+  return '<div class="fam"><span class="fl">正极家族</span>'
+    + arr.map(([k,v])=>'<span class="fv2">'+(FAM_NAME[k]||k)+' '+v+'</span>').join('')
+    + '</div>';
+}
+
+function prefixCard(g){
+  const isNa = g.na > g.li;
+  return '<article class="pcard" data-pre="'+esc(g.pre)+'">'
+    + '<div class="phead"><span class="pname">'+esc(g.pre)+'</span>'
+    + '<span class="pcount">'+g.n+' 个型号</span>'
+    + '<span class="badge '+(isNa?'na':'li')+'"><span>'+(isNa?'钠离子':'锂离子')+'</span></span></div>'
+    + famRow(g.items)
+    + '<div class="psec"><span class="ptitle">正极体系分布</span>'+barRows(g.pos,5,'')+'</div>'
+    + '<div class="psec"><span class="ptitle">负极体系分布</span>'+barRows(g.neg,4,'neg')+'</div>'
+    + '<div class="psum">'+trend(g.pos,g.n,'正极')+'；'+trend(g.neg,g.n,'负极')+'。</div>'
+    + '<div class="pmore">点击查看这 '+g.n+' 个型号 →</div>'
+    + '</article>';
+}
+
+function setView(v){
+  view = v;
+  Array.prototype.forEach.call(elSeg.querySelectorAll('button'), b=>{
+    b.classList.toggle('on', b.dataset.v === view);
+  });
+  render();
+}
+
+/* ---- 体系搭配（正极 ↔ 负极） ---- */
+function splitPos(p){
+  if(!p) return [];
+  return Array.from(new Set(p.split('/').map(t=>t.trim()).filter(Boolean)));
+}
+
+function pairStats(rows, byPos){
+  const m = new Map();
+  rows.forEach(d=>{
+    const keys = byPos ? splitPos(d.p) : [d.n || '（未填）'];
+    const others = byPos ? [d.n || '（未填）'] : splitPos(d.p);
+    if(!keys.length) return;
+    keys.forEach(k=>{
+      let g = m.get(k);
+      if(!g){ g = {key:k, n:0, other:new Map(), models:[]}; m.set(k,g); }
+      g.n++;
+      others.forEach(o=> g.other.set(o, (g.other.get(o)||0)+1));
+      if(g.models.length < 3 && g.models.indexOf(d.m) < 0) g.models.push(d.m);
+    });
+  });
+  return Array.from(m.values()).sort((a,b)=> b.n-a.n || a.key.localeCompare(b.key));
+}
+
+function pairCard(g, byPos){
+  const arr = Array.from(g.other.entries()).sort((a,b)=> b[1]-a[1]);
+  const total = arr.reduce((s,x)=>s+x[1],0);
+  const max = arr.length ? arr[0][1] : 1;
+  const line = arr.slice(0,4).map(([k,v])=>{
+    const w = Math.max(4, Math.round(v/max*100));
+    const pct = Math.round(v/total*100);
+    return '<div class="prow"><div class="ptop"><span class="pn">'+esc(k)+'</span>'
+      + '<span class="pd">'+v+' / '+total+' · '+pct+'%</span></div>'
+      + '<div class="bar"><i style="width:'+w+'%"></i></div></div>';
+  }).join('');
+  const uniq = arr.length === 1
+    ? '<span class="badge li"><span>唯一搭配</span></span>'
+    : '';
+  return '<article class="pcard" data-key="'+esc(g.key)+'">'
+    + '<div class="phead"><span class="pname" style="font-size:14.5px">'+esc(g.key)+'</span>'
+    + '<span class="pcount">'+g.n+' 个型号</span>'+uniq+'</div>'
+    + '<div class="psec"><span class="ptitle">'+(byPos?'搭配的负极体系':'搭配的正极牌号')+'</span>'+line+'</div>'
+    + '<div class="pmore">代表型号：'+esc(g.models.join('、'))+'</div>'
+    + '</article>';
+}
+
+function renderPairs(rows){
+  const list = pairStats(rows, pairMode === 'pos');
+  elHint.innerHTML = '<span><b>'+list.length+'</b> 种'+(pairMode==='pos'?'正极牌号':'负极体系')
+    + ' · 条越长配得越多 · 点卡片查型号</span>';
+  if(!list.length){
+    elPairList.innerHTML = '<div class="empty">当前条件下没有可搭配的记录。</div>';
+    return;
+  }
+  elPairList.innerHTML = list.map(g=>pairCard(g, pairMode === 'pos')).join('');
+}
+
+function isNaModel(m){ return /^pn/i.test(m); }
+
+function specCard(r){
+  const sys = DATA.find(d=>key(d.m)===key(r.m));
+  const na = isNaModel(r.m) || (sys && sys.t==='na');
+  let html = '<article class="card"><div class="r1">'
+    + '<div class="model" data-goto="'+esc(r.m)+'" data-in="'+(sys?1:0)+'">'+esc(r.m)+'</div>'
+    + '<span class="badge '+(na?'na':'li')+'"><span>'+(na?'钠离子':'锂离子')+'</span></span></div>';
+  if(sys){
+    html += '<div class="kv"><div class="k"><span>正 / 负极体系</span></div>'
+      + '<div class="v" data-copy="'+esc((sys.p||'—')+' / '+(sys.n||'—'))+'">'
+      + esc(sys.p||'—')+' / '+esc(sys.n||'—')+'</div></div>';
+  }
+  html += specHTML(r);
+  html += injHTML(r.m);
+  html += erfHTML(r.m);
+  html += capHTML(r.m);
+  return html + '</article>';
+}
+
+function renderSpecs(){
+  const q = elQ.value.trim();
+  const toks = q.split(/\s+/).map(norm).filter(Boolean);
+  let rows = SPECLIST.filter(r=>{
+    if(filter==='li' && isNaModel(r.m)) return false;
+    if(filter==='na' && !isNaModel(r.m)) return false;
+    return true;
+  });
+  if(toks.length){
+    rows = rows.filter(r=>{
+      const sys = DATA.find(d=>key(d.m)===key(r.m));
+      const hay = norm([r.m, r.code||'', sys?sys.p:'', sys?sys.n:'',
+        r.h, r.md, r.t, r.w, r.ht, r.wt, r.ir].join(' '));
+      return toks.every(t=>hay.indexOf(t)>=0);
+    });
+  }
+  const ov = SPECLIST.filter(r=>DATA.some(d=>key(d.m)===key(r.m))).length;
+  elHint.innerHTML = q
+    ? '<span>匹配 <b>'+rows.length+'</b> 个实测型号</span>'
+    : '<span>共 <b>'+SPECLIST.length+'</b> 个型号有实测，'+ov+' 个与体系表重合（其余只有实测数据）· 点型号看体系</span>';
+  if(!rows.length){
+    elSpecs.innerHTML = '<div class="empty">没找到 <b>'+esc(q)+'</b>。<br>试试型号数字（1143126）、厚度（8.5）、容量（7500）或倍率（25C）。</div>';
+    return;
+  }
+  elSpecs.innerHTML = rows.map(specCard).join('');
+}
+
+function render(){
+  const q = elQ.value.trim();
+  elClr.style.display = q ? 'block' : 'none';
+  const rows = filteredData();
+  const isPrefix = view === 'prefix';
+  const isPairs = view === 'pairs';
+  const isSpec = view === 'spec';
+  elList.hidden = isPrefix || isPairs || isSpec;
+  elPrefix.hidden = !isPrefix;
+  elPairs.hidden = !isPairs;
+  elSpecs.hidden = !isSpec;
+
+  if(isSpec){ renderSpecs(); return; }
+  if(isPairs){ renderPairs(rows); return; }
+
+  if(isPrefix){
+    const groups = groupByPrefix(rows);
+    elHint.innerHTML = q
+      ? '<span>匹配 <b>'+groups.length+'</b> 类前缀 / <b>'+rows.length+'</b> 个型号</span>'
+      : '<span><b>'+groups.length+'</b> 类前缀 · 条越长占比越高 · 点卡片看型号清单</span>';
+    if(!groups.length){
+      elPrefix.innerHTML = '<div class="empty">没找到 <b>'+esc(q)+'</b>。<br>试试前缀（PLC、PLT）或体系牌号（LCO-13、NCM-19）。</div>';
+      return;
+    }
+    elPrefix.innerHTML = groups.map(prefixCard).join('');
+    return;
+  }
+
+  elHint.innerHTML = q
+    ? '<span>匹配 <b>'+rows.length+'</b> 个型号</span>'
+    : '<span>共 <b>'+DATA.length+'</b> 个型号 · 卡片内含注液/二封实测与分容容量分布 · 点型号或体系可复制</span>';
+  if(!rows.length){
+    elList.innerHTML = '<div class="empty">没找到 <b>'+esc(q)+'</b>。<br>试试只输中间几位数字（如 85112170）、容量（25000）、倍率（35C）或体系牌号（LCO-13）。'+prefixHint(q)+'</div>';
+    return;
+  }
+  elList.innerHTML = rows.map(card).join('');
+}
+
+function copyText(t){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).then(()=>toast('已复制：'+t)).catch(()=>toast(t));
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = t; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); toast('已复制：'+t); }catch(e){ toast(t); }
+    document.body.removeChild(ta);
+  }
+}
+
+elChips.addEventListener('click', e=>{
+  const b = e.target.closest('.chip');
+  if(!b) return;
+  filter = b.dataset.f;
+  renderChips();
+  render();
+});
+
+elList.addEventListener('click', e=>{
+  const t = e.target.closest('[data-copy]');
+  if(!t) return;
+  copyText(t.getAttribute('data-copy'));
+});
+
+elSpecs.addEventListener('click', e=>{
+  const c = e.target.closest('[data-goto]');
+  if(!c) return;
+  const m = c.getAttribute('data-goto');
+  if(c.getAttribute('data-in') === '1'){
+    elQ.value = m; setView('models'); window.scrollTo({top:0, behavior:'smooth'});
+  } else {
+    copyText(m);
+  }
+});
+
+elSeg.addEventListener('click', e=>{
+  const b = e.target.closest('button[data-v]');
+  if(!b) return;
+  setView(b.dataset.v);
+});
+
+elPrefix.addEventListener('click', e=>{
+  const c = e.target.closest('[data-pre]');
+  if(!c) return;
+  elQ.value = c.getAttribute('data-pre');
+  setView('models');
+  window.scrollTo({top:0, behavior:'smooth'});
+});
+
+elSubSeg.addEventListener('click', e=>{
+  const b = e.target.closest('button[data-p]');
+  if(!b) return;
+  pairMode = b.dataset.p;
+  Array.prototype.forEach.call(elSubSeg.querySelectorAll('button'), x=>{
+    x.classList.toggle('on', x.dataset.p === pairMode);
+  });
+  render();
+});
+
+elPairs.addEventListener('click', e=>{
+  const c = e.target.closest('[data-key]');
+  if(!c) return;
+  elQ.value = c.getAttribute('data-key');
+  setView('models');
+  window.scrollTo({top:0, behavior:'smooth'});
+});
+
+let tid = null;
+function toast(msg){
+  elToast.textContent = msg;
+  elToast.classList.add('on');
+  clearTimeout(tid);
+  tid = setTimeout(()=>elToast.classList.remove('on'), 1600);
+}
+
+elQ.addEventListener('input', render);
+elClr.addEventListener('click', ()=>{ elQ.value=''; elQ.focus(); render(); });
+
+window.addEventListener('scroll', ()=>{
+  elTop.style.display = window.scrollY > 420 ? 'flex' : 'none';
+});
+elTop.addEventListener('click', ()=>window.scrollTo({top:0, behavior:'smooth'}));
+
+document.getElementById('cnt').textContent = DATA.length;
+renderChips();
+render();
+</script>
+</body>
+</html>
