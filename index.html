@@ -268,6 +268,9 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
   #proc .lockErr { min-height: 18px; font-size: 12px; color: #c0392b; margin-top: 9px; }
   #proc .lockBar { display: flex; justify-content: flex-end; margin-bottom: 8px; }
   #proc .lockBar button { font-size: 11.5px; color: #7c8b87; background: #fff; border: 1px solid #e3e9e7; border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+  #proc .devcode { font-family: ui-monospace, Consolas, monospace; font-size: 22px; letter-spacing: 3px; font-weight: 700; color: #16231f; background: #f4f7f6; border: 1px dashed #cfdad7; border-radius: 10px; padding: 12px 8px; margin: 4px 0 10px; }
+  #proc .lockRow button.ghost { background: #fff; color: #1f4e4a; border: 1px solid #cfdad7; font-weight: 600; padding: 8px 14px; }
+  #proc #procDevStage { text-align: center; }
 </style>
 </head>
 <body>
@@ -324,12 +327,25 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
   <section id="proc" hidden>
     <div class="lockwrap" id="procLock">
       <div class="lockbox">
-        <div class="lockIco">🔒</div>
-        <div class="lockT">工艺文件库 · 需授权查看</div>
-        <div class="lockD">受控工艺文件，请输入访问密码</div>
-        <div class="lockRow">
-          <input id="procPwd" type="password" autocomplete="off" placeholder="访问密码">
-          <button id="procPwdBtn" type="button">进入</button>
+        <div class="lockIco" id="procIco">🔒</div>
+        <div class="lockT" id="procT">工艺文件库 · 需授权查看</div>
+        <div class="lockD" id="procD">受控工艺文件，请输入访问密码</div>
+        <div id="procPwdStage">
+          <div class="lockRow">
+            <input id="procPwd" type="password" autocomplete="off" placeholder="访问密码">
+            <button id="procPwdBtn" type="button">进入</button>
+          </div>
+        </div>
+        <div id="procDevStage" hidden>
+          <div class="devcode" id="procDevCode">—</div>
+          <div class="lockRow">
+            <button type="button" id="procDevCopy" class="ghost">复制设备码</button>
+          </div>
+          <div class="lockD" style="margin:14px 0 6px">已获管理员批准？输入管理员口令可直接放行本机</div>
+          <div class="lockRow">
+            <input id="procAdm" type="password" autocomplete="off" placeholder="管理员口令">
+            <button id="procAdmBtn" type="button">放行本机</button>
+          </div>
         </div>
         <div class="lockErr" id="procErr"></div>
       </div>
@@ -1148,21 +1164,51 @@ function renderProc(){
 }
 
 
-/* ===== 工艺文件访问密码（前端门禁） ===== */
-const PROC_PWD = 'btc01';
-function procUnlocked(){
-  try { return sessionStorage.getItem('btcProc') === '1'; } catch(e) { return false; }
+/* ===== 工艺文件门禁：访问密码 + 设备审批（纯前端） ===== */
+const PROC_PWD  = 'btc01';        // 第 1 层：访问密码
+const DEV_ADMIN = 'btc-admin';    // 管理员本机放行口令
+const DEV_OK = [                  // 第 2 层：已审批设备码（把设备码加进来重新上传 = 长期生效）
+  '1VMS-UXS2'                     // 管理员本机（Windows · Chrome）
+];
+
+function devFp(){
+  try{
+    const cv = document.createElement('canvas');
+    const cx = cv.getContext('2d');
+    cx.textBaseline = 'top'; cx.font = '14px Arial';
+    cx.fillStyle = '#123'; cx.fillText('BTC-DEV-2026', 2, 2);
+    const raw = [
+      navigator.userAgent, screen.width + 'x' + screen.height, screen.colorDepth,
+      navigator.language || '', (Intl.DateTimeFormat().resolvedOptions().timeZone || ''),
+      navigator.hardwareConcurrency || 0, navigator.maxTouchPoints || 0,
+      cv.toDataURL().slice(-72)
+    ].join('|');
+    let h1 = 0x811c9dc5, h2 = 0x1000193, h3 = 5381;
+    for (let i = 0; i < raw.length; i++){
+      const ch = raw.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 16777619) >>> 0;
+      h2 = (Math.imul(h2, 31) + ch) >>> 0;
+      h3 = (h3 * 33 + ch) >>> 0;
+    }
+    let s = (h1.toString(36) + h2.toString(36) + h3.toString(36)).toUpperCase().replace(/[^0-9A-Z]/g, '');
+    s = (s + '00000000').slice(0, 8);
+    return s.slice(0, 4) + '-' + s.slice(4, 8);
+  }catch(e){ return 'FP00-0000'; }
 }
-function applyProcLock(){
-  const on = procUnlocked();
-  const lock = document.getElementById('procLock');
-  const bar = document.getElementById('procLockBar');
-  const intro = document.querySelector('#proc .procIntro');
-  const body = document.getElementById('procBody');
-  const resv = document.querySelector('#proc .procResv');
-  if(lock) lock.hidden = on;
-  if(bar) bar.hidden = !on;
-  [intro, body, resv].forEach(function(el){ if(el) el.hidden = !on; });
+
+function devApproved(){
+  const code = devFp();
+  if (DEV_OK.indexOf(code) >= 0) return {code: code, ok: true, how: '白名单'};
+  let local = '';
+  try { local = localStorage.getItem('btcDev') || ''; } catch(e){}
+  return {code: code, ok: local === code, how: '本机'};
+}
+function pwdPassed(){
+  try { return sessionStorage.getItem('btcPwd') === '1'; } catch(e){ return false; }
+}
+function procUnlocked(){
+  if (!pwdPassed()) return false;
+  try { return sessionStorage.getItem('btcProc') === '1' && devApproved().ok; } catch(e){ return false; }
 }
 function procHint(unlocked){
   const h = document.getElementById('hint');
@@ -1171,30 +1217,107 @@ function procHint(unlocked){
   h.innerHTML = unlocked
     ? (q ? '<span>工艺文件检索：<b>' + esc(q) + '</b></span>'
          : '<span>工艺文件库 · <b>' + DOCS.length + '</b> 份文件 / <b>' + STD.length + '</b> 个型号标准尺寸 · 支持按型号、容量、文件编号检索</span>')
-    : '<span>工艺文件库 · <b>已加密</b> · 输入访问密码后查看</span>';
+    : '<span>工艺文件库 · <b>已加密</b> · 需访问密码 + 已授权设备</span>';
 }
-function procTryUnlock(){
-  const inp = document.getElementById('procPwd');
-  const err = document.getElementById('procErr');
-  const val = (inp && inp.value || '').trim();
-  if(!val){ err.textContent = '请输入密码'; return; }
-  if(val.toLowerCase() === PROC_PWD){
-    try { sessionStorage.setItem('btcProc', '1'); } catch(e) {}
-    inp.value = ''; err.textContent = '';
-    applyProcLock(); renderProc(); procHint(true);
+
+function applyProcLock(){
+  const unlocked = procUnlocked();
+  const lock = document.getElementById('procLock');
+  const bar  = document.getElementById('procLockBar');
+  const intro = document.querySelector('#proc .procIntro');
+  const body = document.getElementById('procBody');
+  const resv = document.querySelector('#proc .procResv');
+  if(lock) lock.hidden = unlocked;
+  if(bar) bar.hidden = !unlocked;
+  [intro, body, resv].forEach(function(el){ if(el) el.hidden = !unlocked; });
+  if (unlocked) return;
+
+  const d = devApproved();
+  const showDev = pwdPassed() && !d.ok;
+  const pwdStage = document.getElementById('procPwdStage');
+  const devStage = document.getElementById('procDevStage');
+  const ico = document.getElementById('procIco');
+  const t   = document.getElementById('procT');
+  const dd  = document.getElementById('procD');
+  if(pwdStage) pwdStage.hidden = showDev;
+  if(devStage) devStage.hidden = !showDev;
+  if(showDev){
+    if(ico) ico.textContent = '📱';
+    if(t) t.textContent = '设备未授权 · 需管理员审批';
+    if(dd) dd.textContent = '这台设备第一次访问工艺文件库，把设备码发给管理员，审批通过后即可进入';
+    const el = document.getElementById('procDevCode'); if(el) el.textContent = d.code;
   } else {
-    err.textContent = '密码错误，请重试';
-    inp.value = ''; inp.focus();
+    if(ico) ico.textContent = '🔒';
+    if(t) t.textContent = '工艺文件库 · 需授权查看';
+    if(dd) dd.textContent = '受控工艺文件，请输入访问密码';
   }
 }
+
+function enterProc(){
+  try { sessionStorage.setItem('btcProc','1'); } catch(e){}
+  const err = document.getElementById('procErr'); if(err) err.textContent = '';
+  applyProcLock(); renderProc(); procHint(true);
+}
+
+function procTryUnlock(){
+  const err = document.getElementById('procErr');
+  const inp = document.getElementById('procPwd');
+  const val = (inp && inp.value || '').trim();
+  if(!pwdPassed()){
+    if(!val){ err.textContent = '请输入密码'; return; }
+    if(val.toLowerCase() !== PROC_PWD){
+      err.textContent = '密码错误，请重试'; inp.value = ''; inp.focus(); return;
+    }
+    try { sessionStorage.setItem('btcPwd','1'); } catch(e){}
+    inp.value = ''; err.textContent = '';
+    if(devApproved().ok){ enterProc(); }
+    else { applyProcLock(); procHint(false); }
+    return;
+  }
+  if(devApproved().ok){ enterProc(); } else { applyProcLock(); procHint(false); }
+}
+
+function procAdmAllow(){
+  const err = document.getElementById('procErr');
+  const inp = document.getElementById('procAdm');
+  const val = (inp && inp.value || '').trim();
+  if(!val){ err.textContent = '请输入管理员口令'; return; }
+  if(val !== DEV_ADMIN){ err.textContent = '口令错误'; inp.value = ''; inp.focus(); return; }
+  const code = devFp();
+  try { localStorage.setItem('btcDev', code); } catch(e){}
+  inp.value = ''; err.textContent = '';
+  enterProc();
+}
+
+function procCopyCode(){
+  const el = document.getElementById('procDevCode');
+  const code = el ? el.textContent.trim() : '';
+  const err = document.getElementById('procErr');
+  const done = function(){
+    if(!err) return;
+    err.style.color = '#1f7a6f';
+    err.textContent = '已复制：' + code;
+    setTimeout(function(){ err.textContent = ''; err.style.color = ''; }, 2500);
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(code).then(done).catch(done);
+  } else { done(); }
+}
+
 (function(){
   const btn = document.getElementById('procPwdBtn');
   const inp = document.getElementById('procPwd');
+  const adm = document.getElementById('procAdmBtn');
+  const adi = document.getElementById('procAdm');
+  const cpy = document.getElementById('procDevCopy');
   const rel = document.getElementById('procRelock');
   if(btn) btn.addEventListener('click', procTryUnlock);
   if(inp) inp.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); procTryUnlock(); } });
+  if(adm) adm.addEventListener('click', procAdmAllow);
+  if(adi) adi.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); procAdmAllow(); } });
+  if(cpy) cpy.addEventListener('click', procCopyCode);
   if(rel) rel.addEventListener('click', function(){
-    try { sessionStorage.removeItem('btcProc'); } catch(e) {}
+    try { sessionStorage.removeItem('btcProc'); sessionStorage.removeItem('btcPwd'); } catch(e){}
     const body = document.getElementById('procBody'); if(body) body.innerHTML = '';
     applyProcLock(); procHint(false);
   });
