@@ -541,9 +541,6 @@ body.pmonly > header .searchbox, body.pmonly > header .chips{display:none !impor
 body.pmonly #seg, body.pmonly #hint, body.pmonly #list, body.pmonly #pca, body.pmonly #devlab,
 body.pmonly #specs, body.pmonly #prefixes, body.pmonly #pairs, body.pmonly #plan, body.pmonly #proc, body.pmonly #semi{display:none !important}
 body.pmonly #pm{display:block !important}
-.footPm{display:block;margin:12px auto 0;background:none;border:1px dashed #b9cfc8;color:#7b8d86;border-radius:999px;padding:4px 14px;font-size:11px;cursor:pointer}
-.footPm:hover{color:#0f5a48;border-color:#7fb8a8}
-body.pmonly .footPm{display:none}
 </style>
 </head>
 <body class="gated">
@@ -768,7 +765,6 @@ body.pmonly .footPm{display:none}
     <span><b>地址</b>惠州仲恺高新区潼湖镇中韩产业园石榴岭路101号地块1号厂房</span>
   </div>
   <div class="footCopy">© 2026 广东贝特赛能源科技有限公司　保留所有权利</div>
-  <button type="button" class="footPm" id="pmOpen">喷码专用入口</button>
 </footer>
 </div>
 
@@ -2733,12 +2729,10 @@ function pmExit(){
   location.reload();
 }
 (function(){
-  const o = document.getElementById('pmOpen');
   const b = document.getElementById('pmGo');
   const i = document.getElementById('pmPwd');
   const cd = document.getElementById('pmCancel');
   const x = document.getElementById('pmExit');
-  if(o) o.addEventListener('click', function(){ pmGateShow(true); });
   if(b) b.addEventListener('click', pmTry);
   if(cd) cd.addEventListener('click', function(){ pmGateShow(false); });
   if(i) i.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); pmTry(); } });
