@@ -504,6 +504,11 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
 #pcexport:hover{background:#f2f8f6;border-color:#19a17e;box-shadow:0 2px 8px rgba(15,90,72,.12)}
 #pcexport:active{transform:scale(.96)}
 #pcexport[disabled]{opacity:.45;cursor:not-allowed}
+.shot{flex:0 0 auto;width:27px;height:27px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #d5e3de;background:#f7fbfa;border-radius:9px;color:#4f7369;font-size:13px;cursor:pointer;padding:0;transition:background .16s,border-color .16s,transform .12s,color .16s}
+.shot:hover{background:#eaf6f1;border-color:#19a17e;color:#0f5a48}
+.shot:active{transform:scale(.9)}
+.shot[disabled]{opacity:.5;cursor:wait}
+@media (max-width:430px){.shot{width:30px;height:30px;font-size:14px}}
 @media (max-width:430px){#pcexport{flex:1 1 100%;padding:9px 12px}}
 .dlcase{background:#fff;border:1px solid #dbe6e3;border-radius:13px;padding:11px 13px;margin:0 0 9px}
 .dlcaseH{display:flex;flex-wrap:wrap;gap:7px;align-items:center;font-size:11.5px;color:#5b6f68;margin:0 0 6px}
@@ -1557,13 +1562,17 @@ function specHTML(rec){
     + '</div>';
 }
 
+const CARD_MAP = {};
+
 function card(d){
   const pv = d.p ? '<div class="v" data-copy="'+esc(d.p)+'">'+esc(d.p)+'</div>'
                  : '<div class="v muted"><span>原表未填体系，待核实</span></div>';
   const nv = d.n ? '<div class="v" data-copy="'+esc(d.n)+'">'+esc(d.n)+'</div>'
                  : '<div class="v muted"><span>原表未填体系，待核实</span></div>';
-  let html = '<article class="card'+(d.chg?' changed':'')+'">'
-    + '<div class="r1"><div class="model" data-copy="'+esc(d.m)+'">'+esc(d.m)+'</div>'+badge(d)+'</div>'
+  CARD_MAP[d.m] = d;
+  let html = '<article class="card'+(d.chg?' changed':'')+'" data-m="'+esc(d.m)+'">'
+    + '<div class="r1"><div class="model" data-copy="'+esc(d.m)+'">'+esc(d.m)+'</div>'+badge(d)
+    +   '<button class="shot" type="button" data-shot="'+esc(d.m)+'" title="导出这个型号的信息卡图片" aria-label="导出图片">⭳</button></div>'
     + '<div class="kv"><div class="k"><span>正极体系</span></div>'+pv+'</div>'
     + '<div class="kv"><div class="k"><span>负极体系</span></div>'+nv+'</div>'
     + '<div class="foils">'
@@ -1595,6 +1604,339 @@ function card(d){
     html += '<div class="note"><span class="lab">其他写法：</span>'+esc(d.alt)+'</div>';
   }
   return html + '</article>';
+}
+
+
+/* ---------- 型号信息卡导出（纯 SVG 绘制，避免 foreignObject 污染画布） ---------- */
+function shotEsc(s){
+  return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function svgTw(s, fs){
+  var w = 0;
+  for(var i=0;i<s.length;i++){
+    var c = s.charCodeAt(i);
+    w += (c > 0x2e80 ? 1.0 : (c > 0x20 && c < 0x7f ? 0.6 : 1.0)) * fs;
+  }
+  return w;
+}
+function svgWrap(s, maxW, fs, maxLines){
+  s = (s==null?'':String(s));
+  var out = [], cur = '';
+  for(var i=0;i<s.length;i++){
+    var ch = s.charAt(i);
+    if(svgTw(cur+ch, fs) > maxW && cur){ out.push(cur); cur = ch; }
+    else cur = cur + ch;
+  }
+  if(cur) out.push(cur);
+  if(maxLines && out.length > maxLines){
+    out = out.slice(0, maxLines);
+    var last = out[maxLines-1];
+    out[maxLines-1] = last.slice(0, Math.max(1,last.length-1)) + '…';
+  }
+  return out;
+}
+function fitFs(s, maxW, fs, minFs){
+  var w = svgTw(s, fs);
+  if(w <= maxW) return fs;
+  return Math.max(minFs || 10, fs * maxW / w);
+}
+
+function buildCardSvg(d){
+  var W = 760, PAD = 26, FW = W - PAD*2;
+  var out = [];
+  function E(s){ out.push(s); }
+  function R(x,y,w,h,r,fill,stroke){
+    E('<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(r||0)+'" fill="'+(fill||'none')+'"'+(stroke?' stroke="'+stroke+'" stroke-width="1"':'')+'/>');
+  }
+  function T(x,y,s,fs,fill,weight,anchor,extra){
+    E('<text x="'+x+'" y="'+y+'" font-size="'+fs+'" fill="'+(fill||'#16241f')+'"'+(weight?' font-weight="'+weight+'"':'')+(anchor?' text-anchor="'+anchor+'"':'')+(extra||'')+'>'+shotEsc(s)+'</text>');
+  }
+  function tile(x,y,w,h,label,val,unit,note){
+    R(x,y,w,h,10,'#f7fbfa','#e2ece8');
+    var vs = (val==null?'—':String(val));
+    var uw = unit ? svgTw(unit,9.5)+8 : 0;
+    var inline = !!unit && (svgTw(vs,14.5) + uw < w - 22);
+    T(x+11,y+18,label + (unit && !inline ? '  (' + unit + ')' : ''),10,'#7b8d86');
+    if(inline){
+      T(x+11,y+38,vs,14.5,'#0f3d33','700');
+      T(x+13+svgTw(vs,14.5),y+38,unit,9.5,'#7b8d86');
+    } else {
+      var vfs = 14.5;
+      while(vfs > 10.5 && svgTw(vs,vfs) > w - 22) vfs -= 0.5;
+      T(x+11,y+38,vs,vfs,'#0f3d33','700');
+    }
+    if(note){ T(x+11,y+49,note,9,'#9aaba5'); }
+  }
+  function blockTitle(x,y,s,extra){
+    T(x,y,s,11,'#5b6f68','700','start',' letter-spacing="0.5"');
+    if(extra) T(W-PAD-13,y,extra,10,'#9aaba5',null,'end');
+  }
+
+  var today = new Date();
+  var pad2 = function(n){ return (n<10?'0':'')+n; };
+  var dayStr = today.getFullYear()+'-'+pad2(today.getMonth()+1)+'-'+pad2(today.getDate());
+
+  /* 页头 */
+  R(0,0,W,70,0,'url(#hg)');
+  T(PAD,30,'广东贝特赛能源科技有限公司',14,'#ffffff','700','start',' letter-spacing="0.6"');
+  T(PAD,48,'电池型号体系速查 · 型号信息卡',10,'#bfe9dd');
+  T(W-PAD,30,'BTCS',13,'#c9fbee','700','end',' letter-spacing="2"');
+  T(W-PAD,48,dayStr,10,'#bfe9dd',null,'end');
+
+  var y = 70;
+
+  /* 型号卡 */
+  var mfs = fitFs(d.m, FW-110, 19, 12);
+  R(PAD, y+16, FW, 78, 14, '#ffffff', '#dbe6e3');
+  T(PAD+16, y+50, d.m, mfs, '#0f3d33', '700');
+  var sub = [];
+  if(d.cap) sub.push(d.cap + ' mAh');
+  if(d.rate) sub.push(d.rate);
+  if(d.cnt) sub.push(d.cnt + ' 批');
+  T(PAD+16, y+74, sub.join('  ·  '), 11, '#6b7f78');
+  var pills = [];
+  if(d.t === 'na') pills.push(['钠离子','#b45309','#fff4e6']);
+  else pills.push(['锂离子','#0f5a48','#eaf6f1']);
+  if(isSemiModel(d.m)) pills.push(['半固态','#5b3ea8','#f2ecff']);
+  if(d.chg) pills.push(['体系变更','#b02a1c','#fdecea']);
+  var pcn = 0;
+  try{ pcn = (typeof PCA_CNT !== 'undefined' && PCA_CNT[codeOf(d.m)]) || 0; }catch(e0){ pcn = 0; }
+  if(pcn) pills.push(['2026 异常 ' + pcn + ' 条','#9a5b12','#fff4e2']);
+  var pwTot = 0;
+  for(var i=0;i<pills.length;i++) pwTot += svgTw(pills[i][0],10.5)+16+6;
+  var px = W-PAD-14-pwTot+6;
+  for(var i2=0;i2<pills.length;i2++){
+    var pw = svgTw(pills[i2][0],10.5)+16;
+    R(px, y+30, pw, 19, 9.5, pills[i2][2]);
+    T(px+8, y+44, pills[i2][0], 10.5, pills[i2][1], '700');
+    px += pw + 6;
+  }
+  y += 16 + 78 + 12;
+
+  /* 体系 / 箔材 */
+  var cellW = (FW-120)/2;
+  var lp = svgWrap(d.p || '原表未填，待核实', cellW, 12.5, 2);
+  var ln = svgWrap(d.n || '原表未填，待核实', cellW, 12.5, 2);
+  var rows = Math.max(lp.length, ln.length);
+  var infoH = 22 + rows*17 + 8 + 18;
+  R(PAD, y, FW, infoH, 14, '#ffffff', '#dbe6e3');
+  T(PAD+16, y+22, '正极体系', 10.5, '#7b8d86');
+  for(var a=0;a<lp.length;a++) T(PAD+16+74, y+22+a*17, lp[a], a?12:12.5, '#16241f', a?null:'700');
+  var cx2 = PAD + 16 + cellW + 100;
+  T(cx2, y+22, '负极体系', 10.5, '#7b8d86');
+  for(var b=0;b<ln.length;b++) T(cx2+74, y+22+b*17, ln[b], b?12:12.5, '#16241f', b?null:'700');
+  var fy = y + 22 + rows*17 + 8;
+  T(PAD+16, fy+8, '铝箔', 10.5, '#7b8d86');
+  T(PAD+16+74, fy+8, d.al || '—', 12, '#16241f');
+  T(cx2, fy+8, '铜箔', 10.5, '#7b8d86');
+  T(cx2+74, fy+8, d.cu || '—', 12, '#16241f');
+  y += infoH + 14;
+
+  /* 尺寸实测 */
+  var sp = specOf(d.m);
+  if(sp){
+    var tw = (FW-32-30)/4;
+    R(PAD, y, FW, 102, 14, '#ffffff', '#dbe6e3');
+    blockTitle(PAD+16, y+22, '尺寸 / 重量 / 内阻 实测', (sp.n?(sp.n+' 只'):'') + (sp.b?(' / '+sp.b+' 批'):''));
+    var th = (sp.md==null && sp.t==null) ? String(sp.h==null?'—':sp.h) : [sp.h,sp.md,sp.t].map(function(v){return v==null?'—':v;}).join(' / ');
+    var ty = y + 32;
+    tile(PAD+16, ty, tw, 54, '厚度 头/中/尾', th, 'mm');
+    tile(PAD+16+tw+10, ty, tw, 54, '宽 × 高', (sp.w==null?'—':sp.w)+' × '+(sp.ht==null?'—':sp.ht), 'mm');
+    tile(PAD+16+(tw+10)*2, ty, tw, 54, '重量', sp.wt==null?'—':sp.wt, 'g');
+    tile(PAD+16+(tw+10)*3, ty, tw, 54, '内阻', sp.ir==null?'—':sp.ir, 'mΩ');
+    y += 102 + 14;
+  }
+
+  /* 二封实测 */
+  var e = erfOf(d.m);
+  if(e){
+    var tw2 = (FW-32-30)/4;
+    R(PAD, y, FW, 116, 14, '#ffffff', '#dbe6e3');
+    blockTitle(PAD+16, y+22, '二封工序 实测', e[0]+' 只 / '+e[9]+' 批');
+    var ey = y + 32;
+    var f2 = function(v,dd){ return v==null?'—':Number(v).toFixed(dd); };
+    tile(PAD+16, ey, tw2, 54, '二封后厚度 头/中/尾', f2(e[1],2)+' / '+f2(e[2],2)+' / '+f2(e[3],2), 'mm', e[4]==null?'':'σ'+f2(e[4],2));
+    tile(PAD+16+(tw2+10), ey, tw2, 54, '二封后宽度', f2(e[5],2), 'mm');
+    tile(PAD+16+(tw2+10)*2, ey, tw2, 54, '液失量', f2(e[6],2), 'g');
+    tile(PAD+16+(tw2+10)*3, ey, tw2, 54, '二封后重量', f2(e[7],2), 'g', e[8]==null?'':'切边 '+f2(e[8],2));
+    var std = [];
+    if(e[14]) std.push('厚'+e[14]);
+    if(e[15]) std.push('宽'+e[15]);
+    if(e[16]) std.push('液失'+e[16]);
+    T(PAD+16, y+104, '标准 ' + (std.length?std.join(' · '):'—') + (e[17]?('    ｜    期间 ' + e[17] + (e[18]&&e[18]!==e[17]?(' ~ '+e[18]):'')):'') + '    ｜    判定 OK ' + e[10] + ' / NG ' + e[11], 9.5, '#8a9c95');
+    y += 116 + 14;
+  }
+
+  /* OCV 厚度 */
+  var ov = ocvOf(d.m);
+  if(ov){
+    R(PAD, y, FW, 102, 14, '#ffffff', '#dbe6e3');
+    blockTitle(PAD+16, y+22, 'OCV 厚度 实测', ov[0]+' 只 / '+ov[8]+' 批');
+    var ow = (FW-32-10)*0.62, ow2 = (FW-32-10) - ow;
+    tile(PAD+16, y+32, ow, 54, '头部 / 中间 / 底部 厚度', [ov[1],ov[3],ov[4]].map(function(v){return v==null?'—':Number(v).toFixed(2);}).join(' / '), 'mm', ov[2]==null?'':'σ'+Number(ov[2]).toFixed(2));
+    tile(PAD+16+ow+10, y+32, ow2, 54, '超标', (ov[7]? (ov[6]+'/'+ov[7]) : '—'), '', ov[7]?((ov[6]/ov[7]*100).toFixed(1)+'%') + (ov[5]?' · 标准 厚'+ov[5]:''):(ov[5]?'标准 厚'+ov[5]:''));
+    y += 102 + 14;
+  }
+
+  /* 注液实测 */
+  var inj = injOf(d.m);
+  if(inj){
+    var tw3 = (FW-32-20)/3;
+    R(PAD, y, FW, 102, 14, '#ffffff', '#dbe6e3');
+    blockTitle(PAD+16, y+22, '注液工序 实测', inj[0]+' 只');
+    var iy = y + 32;
+    tile(PAD+16, iy, tw3, 54, '注液量', Number(inj[1]).toFixed(3), 'g', '标准 '+inj[5] + (inj[2]==null?'':' · σ'+Number(inj[2]).toFixed(3)));
+    tile(PAD+16+(tw3+10), iy, tw3, 54, '注液前重量', Number(inj[3]).toFixed(2), 'g');
+    tile(PAD+16+(tw3+10)*2, iy, tw3, 54, '注液后重量', Number(inj[4]).toFixed(2), 'g');
+    y += 102 + 14;
+  }
+
+  /* 内阻 / OCV */
+  var q = qOf(d.m);
+  if(q){
+    var qs = [];
+    if(q.r1) qs.push(['内阻 OCR1 均值', q.r1[1].toFixed(2), 'mΩ', 'P5–P95 '+q.r1[5].toFixed(2)+' – '+q.r1[6].toFixed(2)]);
+    if(q.r2) qs.push(['内阻 OCR2 均值', q.r2[1].toFixed(2), 'mΩ', 'σ'+q.r2[2].toFixed(2)]);
+    if(q.v1) qs.push(['OCV1 均值', Math.round(q.v1[1]), 'mV', 'P5–P95 '+Math.round(q.v1[5])+' – '+Math.round(q.v1[6])]);
+    if(q.v2) qs.push(['OCV2 均值', Math.round(q.v2[1]), 'mV', 'P5–P95 '+Math.round(q.v2[5])+' – '+Math.round(q.v2[6])]);
+    if(qs.length){
+      var n0 = (q.r1&&q.r1[0]) || (q.v1&&q.v1[0]) || 0;
+      var tw4 = (FW-32-(qs.length-1)*10)/qs.length;
+      R(PAD, y, FW, 102, 14, '#ffffff', '#dbe6e3');
+      blockTitle(PAD+16, y+22, '内阻 / OCV 实测', 'n ' + fmtN(n0) + ' 颗' + (n0<30?' · 样本少，仅供参考':''));
+      for(var k=0;k<qs.length;k++) tile(PAD+16+(tw4+10)*k, y+32, tw4, 54, qs[k][0], qs[k][1], qs[k][2], qs[k][3]);
+      y += 102 + 14;
+    }
+  }
+
+  /* 分容容量 */
+  var c = capOf(d.m);
+  if(c){
+    var n=c[0], avg=c[1], sd=c[2], cv=c[3], p5=c[4], p95=c[5], mn=c[6], mx=c[7], bins=c[8];
+    var bh = 158;
+    R(PAD, y, FW, bh, 14, '#ffffff', '#dbe6e3');
+    blockTitle(PAD+16, y+22, '分容容量实测', 'CV ' + cv.toFixed(2) + '%  ·  ' + fmtN(n) + ' 颗');
+    T(PAD+16, y+62, fmtN(Math.round(avg)), 26, '#0f3d33', '700');
+    var awn = svgTw(fmtN(Math.round(avg)), 26);
+    T(PAD+18+awn, y+62, 'mAh', 10, '#7b8d86');
+    T(PAD+18+awn+30, y+62, 'σ ' + sd.toFixed(1), 10.5, '#6b7f78');
+    var cap0 = parseFloat(String(d.cap||'').replace(/[^\d.]/g,''));
+    if(cap0 > 0){
+      var rr = avg/cap0*100;
+      T(W-PAD-16, y+60, '实测/标称 ' + rr.toFixed(1) + '%', 11, '#0f7a52', '700', 'end');
+    }
+    var mxb = Math.max.apply(null, bins) || 1;
+    var bw = (FW-32-15*4)/16;
+    var baseY = y + 126;
+    for(var bi=0;bi<bins.length;bi++){
+      var bh2 = Math.max(3, Math.round(bins[bi]/mxb*48));
+      R(PAD+16+bi*(bw+4), baseY-bh2, bw, bh2, 2, 'url(#bg2)');
+    }
+    T(PAD+16, y+144, '常态 P5–P95 ' + fmtN(p5) + ' – ' + fmtN(p95) + '    极值 ' + fmtN(mn) + ' – ' + fmtN(mx) + '    只统计容量 ≥90% 标称' + (n<30?'    · 样本少，仅供参考':''), 9.5, '#8a9c95');
+    y += bh + 14;
+  }
+
+  /* 工艺编号 */
+  var pr = procOf(d.m);
+  if(pr && pr.c){
+    var parts = [];
+    if(pr.s) parts.push('序号 ' + pr.s);
+    ['全自动卷绕','叠片','6楼叠片','6楼卷绕','3.6楼叠片','3.6楼卷绕'].forEach(function(p){ if(pr.c[p]) parts.push(p + ' ' + pr.c[p]); });
+    if(parts.length){
+      var lines = svgWrap(parts.join('   ·   '), FW-32, 11.5, 2);
+      var ph = 26 + lines.length*17 + 10;
+      R(PAD, y, FW, ph, 14, '#ffffff', '#dbe6e3');
+      blockTitle(PAD+16, y+22, '工艺编号');
+      for(var li=0;li<lines.length;li++) T(PAD+16, y+40+li*17, lines[li], 11.5, '#33473f');
+      y += ph + 14;
+    }
+  }
+
+  /* 备注 / 变更 */
+  var notes = [];
+  if(d.chg) notes.push('体系有变更，数据跨体系，看趋势不看绝对值');
+  if(d.note) notes.push(d.note);
+  for(var ni=0;ni<notes.length;ni++){
+    var nl = svgWrap(notes[ni], FW-32, 10.5, 2);
+    var nh = 12 + nl.length*15;
+    R(PAD, y, FW, nh, 12, '#fdf6e8', '#f0e0bd');
+    for(var li2=0;li2<nl.length;li2++) T(PAD+14, y+16+li2*15, nl[li2], 10.5, '#8a6d2f');
+    y += nh + 6;
+  }
+
+  /* 页脚 */
+  y += 10;
+  R(0, y, W, 44, 0, '#0f5a48');
+  T(W/2, y+20, '广东贝特赛能源科技有限公司 · 电池型号体系速查 · ' + dayStr, 9.5, '#c9fbee', null, 'middle');
+  T(W/2, y+34, '数据来自厂内实测与工艺总表，仅供内部参考', 8.5, '#8fd2c0', null, 'middle');
+  var H = Math.round(y + 44);
+
+  var head = '<?xml version="1.0" encoding="UTF-8"?>'
+    + '<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="Microsoft YaHei, PingFang SC, Noto Sans SC, Arial, sans-serif">'
+    + '<defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0f5a48"/><stop offset="1" stop-color="#1aa383"/></linearGradient>'
+    + '<linearGradient id="bg2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#0f5a48"/><stop offset="1" stop-color="#3ba07f"/></linearGradient></defs>'
+    + '<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#eef4f2"/>';
+  return {svg: head + out.join('') + '</svg>', w: W, h: H};
+}
+
+function saveSvgFallback(svg, name){
+  var b = new Blob([svg], {type:'image/svg+xml;charset=utf-8'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(b);
+  a.download = name + '.svg';
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+
+function shotCard(m, btn){
+  var d = CARD_MAP[m];
+  if(!d){ toast('未找到该型号数据，请刷新后重试'); return; }
+  var txt0 = '⭳';
+  if(btn){ btn.disabled = true; btn.textContent = '…'; }
+  var restore = function(){ if(btn){ btn.disabled = false; btn.textContent = '⭳'; } };
+  var res;
+  try{ res = buildCardSvg(d); }
+  catch(err){ toast('生成失败：' + err.message); restore(); return; }
+  var d2 = new Date();
+  var p2 = function(n){ return (n<10?'0':'')+n; };
+  var day = d2.getFullYear() + p2(d2.getMonth()+1) + p2(d2.getDate());
+  var baseName = '型号_' + m.replace(/[\\\/:*?"<>|]/g,'-') + '_' + day;
+
+  var blob = new Blob([res.svg], {type:'image/svg+xml;charset=utf-8'});
+  var url = URL.createObjectURL(blob);
+  var img = new Image();
+  img.onload = function(){
+    try{
+      var scale = 2;
+      var cv = document.createElement('canvas');
+      cv.width = Math.round(res.w*scale); cv.height = Math.round(res.h*scale);
+      var ctx = cv.getContext('2d');
+      ctx.fillStyle = '#eef4f2'; ctx.fillRect(0,0,cv.width,cv.height);
+      ctx.scale(scale, scale);
+      ctx.drawImage(img, 0, 0, res.w, res.h);
+      URL.revokeObjectURL(url);
+      cv.toBlob(function(png){
+        if(!png){ saveSvgFallback(res.svg, baseName); toast('已改为导出 SVG 文件'); restore(); return; }
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(png);
+        a.download = baseName + '.png';
+        document.body.appendChild(a); a.click();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+        if(btn){ btn.textContent = '√'; setTimeout(function(){ btn.textContent = '⭳'; btn.disabled = false; }, 1800); }
+      }, 'image/png');
+    }catch(err2){
+      saveSvgFallback(res.svg, baseName);
+      toast('PNG 失败已改导 SVG：' + err2.message);
+      restore();
+    }
+  };
+  img.onerror = function(){
+    URL.revokeObjectURL(url);
+    saveSvgFallback(res.svg, baseName);
+    toast('已导出 SVG 文件，可用看图软件转 PNG');
+    restore();
+  };
+  img.src = url;
 }
 
 function prefixHint(q){
@@ -2363,7 +2705,7 @@ function render(){
 
   elHint.innerHTML = q
     ? '<span>匹配 <b>'+rows.length+'</b> 个型号</span>'
-    : '<span>共 <b>'+DATA.length+'</b> 个型号 · 卡片内含注液/二封实测与分容容量分布 · 点型号或体系可复制</span>';
+    : '<span>共 <b>'+DATA.length+'</b> 个型号 · 卡片内含注液/二封实测与分容容量分布 · 点型号或体系可复制 · 点卡片右上角 ⭳ 导出信息卡图片</span>';
   if(!rows.length){
     elList.innerHTML = '<div class="empty">没找到 <b>'+esc(q)+'</b>。<br>试试只输中间几位数字（如 85112170）、容量（25000）、倍率（35C）或体系牌号（LCO-13）。'+prefixHint(q)+'</div>';
     return;
@@ -2391,6 +2733,8 @@ elChips.addEventListener('click', e=>{
 });
 
 elList.addEventListener('click', e=>{
+  const sh = e.target.closest('[data-shot]');
+  if(sh){ e.stopPropagation(); shotCard(sh.getAttribute('data-shot'), sh); return; }
   const t = e.target.closest('[data-copy]');
   if(!t) return;
   copyText(t.getAttribute('data-copy'));
