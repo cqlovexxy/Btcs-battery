@@ -214,6 +214,10 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
 .ptable th,.ptable td{border-bottom:1px solid #f0f4f3;padding:6px 7px;text-align:left;white-space:nowrap}
 .ptable th{background:#f6f9f8;color:#61716d;font-weight:600;position:sticky;top:0}
 .ptable tbody tr:nth-child(even){background:#fcfdfd}
+
+  #semi table.rtable { min-width: 1020px; }
+  #semi table.rtable th, #semi table.rtable td { white-space: nowrap; font-size: 12px; padding: 7px 9px; }
+  #semi .tablewrap { overflow-x: auto; border-radius: 8px; margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -283,6 +287,17 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
       <b>实测：</b><span>「尺寸实测」页来自《1.2-总表（原始数据）12.25》，35 个型号、46 批、1433 只逐只读数，显示的是头/中/尾厚、宽、高、重量、内阻的平均值；同型号多批会合并统计。</span><br>
       <b>数据：</b><span>体系信息来自《2026年制片车间生产》42 张月/产线表 1346 条批次记录，已剔除「停投」行与残缺型号。</span>
     </div>
+  </details>
+
+  <details class="rules" id="semi">
+    <summary><span>半固态特殊材料体系清单（11 型号 · BTCS-JSB-0001）</span> <span class="arw">▶</span></summary>
+    <p class="hint" style="margin:10px 0 6px">来源：纸质受控文件《量产特殊材料体系（半固态）型号清单》A0 版 / 2026-12-14 / 技术部。备注列为来料批次范围代号；红字为与同族型号不同的配方版本，混料风险点。</p>
+    <div class="tablewrap"><table class="rtable">
+      <thead><tr><th>流水号</th><th>型号</th><th>负极配方</th><th>正极配方</th><th>分容返充电压 mV</th><th>出货电压 mV</th><th>喷码代码</th><th>保护膜</th><th>备注</th></tr></thead>
+      <tbody>
+        <tr><td><span>D033</span></td><td><span>PLN10887187(30000mAh)5C</span></td><td><span>(C-11/C-16-C-19)-01</span></td><td><span>(NCM-11)-01</span></td><td><span>3550</span></td><td><span>3450-3550</span></td><td><span>D4</span></td><td><span>蓝膜</span></td><td><span>2750-4200</span></td></tr><tr><td><span>D036</span></td><td><span>PLN1144126(11500mAh)5C</span></td><td><span>(C-11/C-16-C-23)-01</span></td><td><span>(NCM-18)-01</span></td><td><span>3100</span></td><td><span>3000-3100</span></td><td><span>E1</span></td><td><span>蓝膜</span></td><td><span>2500-4200</span></td></tr><tr><td><span>D045</span></td><td><span>PLC10887187(30000mAh)5C</span></td><td><span>(C-11/C-16-C-19)-01</span></td><td><span>(NCM-19)-01</span></td><td><span>3550</span></td><td><span>3450-3550</span></td><td><span>F3</span></td><td><span>蓝膜</span></td><td><span>2750-4400</span></td></tr><tr><td><span>D046</span></td><td><span>PLC10974170(22000mAh)7C</span></td><td><span>(C-11/C-16-C-19)-01</span></td><td><span>(NCM-19)-01</span></td><td><span>3550</span></td><td><span>3450-3550</span></td><td><span>F4</span></td><td><span>蓝膜</span></td><td><span>2750-4400</span></td></tr><tr><td><span>D053</span></td><td><span>PLN8048145(11000mAh)3C</span></td><td><span>(C-11/C-16-C-23)-01</span></td><td><span>(NCM-18)-01</span></td><td><span>3100</span></td><td><span>3000-3100</span></td><td><span>F7</span></td><td><span>蓝膜</span></td><td><span>2500-4200</span></td></tr><tr><td><span>D057</span></td><td><span>PLN9643126(9500mAh)5C</span></td><td><span><b style="color:#b4491f">(C-11/C-16-C-19)-04</b></span></td><td><span>(NCM-11)-01</span></td><td><span>3550</span></td><td><span>3450-3550</span></td><td><span>G1</span></td><td><span>蓝膜</span></td><td><span>2500-4200</span></td></tr><tr><td><span>D059</span></td><td><span>PLN7874170(16000mAh)10C</span></td><td><span>(C-11/C-16-C-19)-01</span></td><td><span>(NCM-11)-01</span></td><td><span>3550</span></td><td><span>3450-3550</span></td><td><span>G3</span></td><td><span>蓝膜</span></td><td><span>2750-4200</span></td></tr><tr><td><span>D060</span></td><td><span>PLC10248145(12500mAh)5C</span></td><td><span>(C-11/C-16-C-23)-01</span></td><td><span><b style="color:#b4491f">(NCM-19)-02</b></span></td><td><span>3100</span></td><td><span>3000-3100</span></td><td><span>G5</span></td><td><span>蓝膜</span></td><td><span>2670-4300</span></td></tr><tr><td><span>D061</span></td><td><span>PLN9086139(21000mAh)3C</span></td><td><span>(C-11/C-16-C-23)-01</span></td><td><span>(NCM-18)-01</span></td><td><span>3100</span></td><td><span>3000-3100</span></td><td><span>G4</span></td><td><span>蓝膜</span></td><td><span>2500-4250</span></td></tr><tr><td><span>D062</span></td><td><span>PLC10570170(25000mAh)7C</span></td><td><span>(C-11/C-16-C-23)-01</span></td><td><span><b style="color:#b4491f">(NCM-19)-02</b></span></td><td><span>3100</span></td><td><span>3000-3100</span></td><td><span>G6</span></td><td><span>蓝膜</span></td><td><span>2500-4400</span></td></tr><tr><td><span>D063</span></td><td><span>PLN7859156(15000mAh)7C</span></td><td><span>(C-11/C-16-C-23)-01</span></td><td><span>(NCM-18)-01</span></td><td><span>3100</span></td><td><span>3000-3100</span></td><td><span>G7</span></td><td><span>蓝膜</span></td><td><span>2500-4250</span></td></tr>
+      </tbody>
+    </table></div>
   </details>
 </main>
 
