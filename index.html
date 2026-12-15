@@ -19,7 +19,7 @@
   body{padding-bottom:28px}
   .wrap{max-width:640px;margin:0 auto}
 
-  header{position:sticky;top:0;z-index:20;background:var(--brand);
+  header{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,#245c56 0%,var(--brand) 55%,#19403c 100%);
     padding:calc(10px + env(safe-area-inset-top)) 14px 11px;border-radius:0 0 16px 16px;
     box-shadow:0 4px 14px rgba(14,59,54,.22)}
   .brand{display:flex;align-items:center;gap:8px;color:#eafbf7;font-size:16px;font-weight:600;
@@ -287,15 +287,14 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
   .devgate .lockErr { min-height: 18px; font-size: 12px; color: #c0392b; margin-top: 9px; }
 
   /* ===== 公司 LOGO ===== */
-  .brandMark{height:27px;width:auto;display:block;background:#fff;border-radius:6px;padding:3px 4px;
-    box-shadow:0 1px 4px rgba(0,0,0,.16);flex:0 0 auto}
-  .brand .ttlbox{display:flex;flex-direction:column;gap:1px;min-width:0}
-  .brand .ttl{white-space:nowrap;line-height:1.15}
-  .brand .ttlsub{font-weight:400;font-size:10px;color:#8fd0c4;letter-spacing:.2px;line-height:1.2;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+  .brandbar{display:flex;justify-content:center;margin-bottom:11px}
+  .brandPlate{display:inline-flex;align-items:center;justify-content:center;background:#fff;
+    border-radius:11px;padding:8px 16px;max-width:100%;
+    box-shadow:0 6px 16px rgba(0,0,0,.22),0 0 0 1px rgba(255,255,255,.55) inset}
+  .brandPlate img{display:block;height:34px;width:auto;max-width:100%}
   .devgate .lockLogo{display:block;margin:0 auto 12px;height:26px;width:auto;mix-blend-mode:multiply}
   .footLogo{display:block;margin:0 auto 9px;height:26px;width:auto;mix-blend-mode:multiply;opacity:.92}
-  @media (max-width:430px){.brandMark{height:23px}.brand .sub{display:none}.brand .ttlsub{max-width:160px}}
+  @media (max-width:430px){.brandPlate{padding:6px 10px}.brandPlate img{height:27px}}
 
   /* ===== 喷码查询 ===== */
   .seg.seven button span { font-size: 10.5px; }
@@ -336,7 +335,7 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
 
 
 <header>
-  <div class="brand"><img class="brandMark" data-logo-mark alt="广东贝特赛能源科技有限公司"><span class="ttlbox"><span class="ttl">型号体系速查</span><span class="ttlsub">广东贝特赛能源科技有限公司</span></span><span class="sub">体系 · 尺寸实测</span></div>
+  <div class="brandbar"><span class="brandPlate"><img data-logo alt="广东贝特赛能源科技有限公司"></span></div>
   <div class="searchbox">
     <span class="ico">🔍</span>
     <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="型号/容量/倍率/体系/尺寸，如 85112170、25000、LCO-13">
@@ -472,9 +471,6 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
 
 <footer>
   <img class="footLogo" data-logo alt="广东贝特赛能源科技有限公司">
-  <span>广东贝特赛能源科技有限公司 · 制片车间型号体系速查 · <span id="cnt"></span> 个型号</span><br>
-  <span>体系：2026年制片车间生产（1–12 月，全自动 / 半自动 / 叠片 / 6F）</span><br>
-  <span>实测：1.2-总表（原始数据）12.25 · 1433 只读数</span>
 </footer>
 </div>
 
@@ -1625,7 +1621,8 @@ window.addEventListener('scroll', ()=>{
 });
 elTop.addEventListener('click', ()=>window.scrollTo({top:0, behavior:'smooth'}));
 
-document.getElementById('cnt').textContent = DATA.length;
+const elCnt = document.getElementById('cnt');
+if(elCnt) elCnt.textContent = DATA.length;
 renderChips();
 render();
 
