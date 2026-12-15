@@ -271,9 +271,40 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
   #proc .devcode { font-family: ui-monospace, Consolas, monospace; font-size: 22px; letter-spacing: 3px; font-weight: 700; color: #16231f; background: #f4f7f6; border: 1px dashed #cfdad7; border-radius: 10px; padding: 12px 8px; margin: 4px 0 10px; }
   #proc .lockRow button.ghost { background: #fff; color: #1f4e4a; border: 1px solid #cfdad7; font-weight: 600; padding: 8px 14px; }
   #proc #procDevStage { text-align: center; }
+  body.gated > header, body.gated > .wrap { display: none !important; }
+  .devgate { position: fixed; inset: 0; z-index: 9999; background: #f2f5f4; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .devgate[hidden] { display: none !important; }
+  .devgate .lockbox { background: #fff; border: 1px solid #e3e9e7; border-radius: 14px; padding: 26px 24px 18px; width: 100%; max-width: 400px; text-align: center; box-shadow: 0 8px 22px rgba(31,78,74,.07); }
+  .devgate .lockIco { font-size: 24px; }
+  .devgate .lockT { font-size: 15px; font-weight: 700; color: #16231f; margin: 8px 0 5px; }
+  .devgate .lockD { font-size: 12px; color: #8c9a97; margin-bottom: 16px; }
+  .devgate .lockRow { display: flex; gap: 8px; }
+  .devgate .lockRow input { flex: 1; min-width: 0; border: 1px solid #d9e2df; border-radius: 9px; padding: 10px 12px; font-size: 14px; outline: none; }
+  .devgate .lockRow input:focus { border-color: #1f4e4a; box-shadow: 0 0 0 3px rgba(31,78,74,.08); }
+  .devgate .lockRow button { background: #1f4e4a; color: #fff; border: 0; border-radius: 9px; padding: 10px 18px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .devgate .lockRow button.ghost { background: #fff; color: #1f4e4a; border: 1px solid #cfdad7; padding: 8px 14px; }
+  .devgate .devcode { font-family: ui-monospace, Consolas, monospace; font-size: 22px; letter-spacing: 3px; font-weight: 700; color: #16231f; background: #f4f7f6; border: 1px dashed #cfdad7; border-radius: 10px; padding: 12px 8px; margin: 4px 0 10px; }
+  .devgate .lockErr { min-height: 18px; font-size: 12px; color: #c0392b; margin-top: 9px; }
 </style>
 </head>
-<body>
+<body class="gated">
+<noscript><style>body.gated > header, body.gated > .wrap { display: block !important; } #devGate { display: none !important; }</style></noscript>
+<div class="devgate" id="devGate" hidden>
+  <div class="lockbox">
+    <div class="lockIco">📱</div>
+    <div class="lockT">设备未授权 · 需管理员审批</div>
+    <div class="lockD">第一次在本设备打开需要获取设备授权码，把下面的设备码发给管理员，审批通过后即可使用</div>
+    <div class="devcode" id="devGateCode">—</div>
+    <div class="lockRow"><button type="button" id="devGateCopy" class="ghost">复制设备码</button></div>
+    <div class="lockD" style="margin:14px 0 6px">已获批准？输入管理员口令放行本机</div>
+    <div class="lockRow">
+      <input id="devGateAdm" type="password" autocomplete="off" placeholder="管理员口令">
+      <button id="devGateBtn" type="button">放行本机</button>
+    </div>
+    <div class="lockErr" id="devGateErr"></div>
+  </div>
+</div>
+
 
 <header>
   <div class="brand"><span class="dot"></span><span>电芯数据 · 体系速查</span><span class="sub">体系 · 尺寸实测</span></div>
@@ -1320,6 +1351,48 @@ function procCopyCode(){
     const body = document.getElementById('procBody'); if(body) body.innerHTML = '';
     applyProcLock(); procHint(false);
   });
+})();
+
+/* ===== 页面级设备门禁：首次打开整站需设备授权 ===== */
+function devGateRender(){
+  const gate = document.getElementById('devGate');
+  const ok = devApproved().ok;
+  if(document.body) document.body.classList.toggle('gated', !ok);
+  if(!gate) return;
+  gate.hidden = ok;
+  if(!ok){ const el = document.getElementById('devGateCode'); if(el) el.textContent = devFp(); }
+}
+function devGateAllow(){
+  const err = document.getElementById('devGateErr');
+  const inp = document.getElementById('devGateAdm');
+  const val = (inp && inp.value || '').trim();
+  if(!val){ err.textContent = '请输入管理员口令'; return; }
+  if(val !== DEV_ADMIN){ err.textContent = '口令错误'; inp.value = ''; inp.focus(); return; }
+  try { localStorage.setItem('btcDev', devFp()); } catch(e){}
+  inp.value = ''; err.textContent = '';
+  devGateRender();
+}
+function devGateCopy(){
+  const el = document.getElementById('devGateCode');
+  const code = el ? el.textContent.trim() : '';
+  const err = document.getElementById('devGateErr');
+  const done = function(){
+    if(!err) return;
+    err.style.color = '#1f7a6f'; err.textContent = '已复制：' + code;
+    setTimeout(function(){ err.textContent = ''; err.style.color = ''; }, 2500);
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(code).then(done).catch(done);
+  } else { done(); }
+}
+(function(){
+  devGateRender();
+  const b = document.getElementById('devGateBtn');
+  const i = document.getElementById('devGateAdm');
+  const c = document.getElementById('devGateCopy');
+  if(b) b.addEventListener('click', devGateAllow);
+  if(i) i.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); devGateAllow(); } });
+  if(c) c.addEventListener('click', devGateCopy);
 })();
 
 function render(){
