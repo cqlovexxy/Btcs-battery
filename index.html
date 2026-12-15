@@ -51,6 +51,8 @@
   .badge{flex:0 0 auto;font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;border:1px solid transparent}
   .badge.li{color:var(--li);background:#e6f5f2;border-color:#bfe6df}
   .badge.na{color:var(--na);background:#fdf3e0;border-color:#f2dcb4}
+.badge.semi{color:#5a51c6;background:#edecfc;border-color:#d6d3f6}
+@media (max-width:430px){ .badge{font-size:10.5px;padding:2px 7px} }
 
   .kv{display:flex;gap:8px;margin-top:9px;font-size:13.5px;line-height:1.5}
   .kv .k{flex:0 0 62px;color:var(--ink2);font-size:12.5px;padding-top:1px}
@@ -729,6 +731,7 @@ const FILTERS = [
   {id:'all', label:'全部'},
   {id:'li',  label:'锂离子'},
   {id:'na',  label:'钠离子'},
+  {id:'semi', label:'半固态'},
   {id:'chg', label:'有变更'},
   {id:'cap', label:'有容量分布'},
   {id:'er', label:'有二封'},
@@ -744,6 +747,7 @@ function norm(s){
 function countOf(id){
   if(id==='li') return DATA.filter(d=>d.t==='li').length;
   if(id==='na') return DATA.filter(d=>d.t==='na').length;
+  if(id==='semi') return DATA.filter(d=>isSemiModel(d.m)).length;
   if(id==='chg') return DATA.filter(d=>d.chg).length;
   if(id==='cap') return DATA.filter(d=>!!capOf(d.m)).length;
   if(id==='er') return DATA.filter(d=>!!erfOf(d.m)).length;
@@ -761,6 +765,7 @@ function renderChips(){
 function matchFilter(d){
   if(filter==='li') return d.t==='li';
   if(filter==='na') return d.t==='na';
+  if(filter==='semi') return isSemiModel(d.m);
   if(filter==='chg') return !!d.chg;
   if(filter==='cap') return !!capOf(d.m);
   if(filter==='er') return !!erfOf(d.m);
@@ -772,9 +777,15 @@ function esc(s){
   return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
+const SEMI_SET = new Set(Array.from(document.querySelectorAll('#semi tbody tr'))
+  .map(tr => (tr.children[1] ? tr.children[1].textContent : '').trim())
+  .filter(Boolean));
+function isSemiModel(m){ return SEMI_SET.has((m||'').trim()); }
+function semiBadge(m){ return isSemiModel(m) ? '<span class="badge semi"><span>半固态</span></span>' : ''; }
+
 function badge(d){
-  if(d.t==='na') return '<span class="badge na"><span>钠离子</span></span>';
-  return '<span class="badge li"><span>锂离子</span></span>';
+  if(d.t==='na') return '<span class="badge na"><span>钠离子</span></span>' + semiBadge(d.m);
+  return '<span class="badge li"><span>锂离子</span></span>' + semiBadge(d.m);
 }
 
 /* 匹配用归一化：全角括号一律转半角（不能像 norm 那样把 ） 也变成 ( ） */
@@ -884,7 +895,8 @@ function filteredData(){
     const sp = specOf(d.m);
     const spTxt = sp ? [sp.h,sp.md,sp.t,sp.w,sp.ht,sp.wt,sp.ir,'实测 尺寸 厚度 重量 内阻'].join(' ') : '';
     const hay = norm([d.m,d.p,d.n,d.al,d.cu,d.cap,d.rate,d.pre,d.hist||'',d.alt||'',spTxt,capHay(d.m),erfHay(d.m),injHay(d.m),
-      d.t==='na'?'钠离子 钠电 钠':'锂离子 锂电 锂'].join(' '));
+      d.t==='na'?'钠离子 钠电 钠':'锂离子 锂电 锂',
+      (isSemiModel(d.m)?'半固态 半固态体系 半固态电芯':'')].join(' '));
     return toks.every(t=>hay.indexOf(t)>=0);
   });
 }
@@ -1046,7 +1058,8 @@ function specCard(r){
   const na = isNaModel(r.m) || (sys && sys.t==='na');
   let html = '<article class="card"><div class="r1">'
     + '<div class="model" data-goto="'+esc(r.m)+'" data-in="'+(sys?1:0)+'">'+esc(r.m)+'</div>'
-    + '<span class="badge '+(na?'na':'li')+'"><span>'+(na?'钠离子':'锂离子')+'</span></span></div>';
+    + '<span class="badge '+(na?'na':'li')+'"><span>'+(na?'钠离子':'锂离子')+'</span></span>'
+    + semiBadge(r.m) + '</div>';
   if(sys){
     html += '<div class="kv"><div class="k"><span>正 / 负极体系</span></div>'
       + '<div class="v" data-copy="'+esc((sys.p||'—')+' / '+(sys.n||'—'))+'">'
