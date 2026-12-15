@@ -458,6 +458,56 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
 .pcmc b s{display:block;background:linear-gradient(180deg,#e8705e,#b02a1c)}
 .pcmc u{font-size:9px;color:#8a9c95;text-decoration:none;margin-top:4px}
 @media (max-width:430px){.pcmon{height:82px}.pcmc em{font-size:8.5px}.pcmc u{font-size:8.5px}}
+/* ===== 开发测试 ===== */
+.seg.ten button{padding:8px 0}
+.seg.ten button span{font-size:8.9px}
+@media (max-width:560px){ .seg.ten{display:grid;grid-template-columns:repeat(5,1fr);gap:3px} .seg.ten button span{font-size:9px} }
+@media (max-width:430px){ .seg.ten button span{font-size:8.4px} }
+#devlab .dlLock{background:#fff;border:1px solid #dbe6e3;border-radius:16px;padding:26px 20px;text-align:center;box-shadow:0 6px 22px rgba(16,32,29,.07);max-width:460px;margin:0 auto}
+.dlIco{font-size:30px;line-height:1}
+.dlT{font-size:15px;font-weight:700;color:#0f5a48;margin:8px 0 6px}
+.dlD{font-size:12px;color:#6b7f78;line-height:1.7;margin:0 0 16px}
+.dlRow{display:flex;gap:8px;justify-content:center}
+#dlPwd{flex:0 1 190px;border:1px solid #d5e1de;background:#fbfdfc;border-radius:10px;padding:9px 12px;font-size:13.5px;-webkit-appearance:none}
+#dlPwd:focus{outline:none;border-color:var(--brand2);box-shadow:0 0 0 3px rgba(4,180,156,.14)}
+#dlEnter{border:none;background:linear-gradient(135deg,#0f5a48,#1aa383);color:#fff;font-weight:700;font-size:13px;border-radius:10px;padding:9px 18px;cursor:pointer;box-shadow:0 4px 12px rgba(15,90,72,.24)}
+#dlEnter:active{transform:scale(.96)}
+.dlErr{color:#b02a1c;font-size:12px;margin-top:9px;min-height:16px}
+.dlbar{background:#fff;border:1px solid #dbe6e3;border-radius:14px;padding:12px 13px;margin:0 0 12px;box-shadow:0 3px 12px rgba(16,32,29,.05)}
+#dlq{width:100%;box-sizing:border-box;border:1px solid #d5e1de;background:#fbfdfc;border-radius:11px;padding:11px 12px;font-size:13.5px;line-height:1.65;color:#16241f;font-family:inherit;resize:vertical;min-height:78px;-webkit-appearance:none}
+#dlq:focus{outline:none;border-color:var(--brand2);box-shadow:0 0 0 3px rgba(4,180,156,.14);background:#fff}
+#dlq::placeholder{color:#9aaba5}
+.dlrow2{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-top:10px}
+#dlGo{border:none;background:linear-gradient(135deg,#0f5a48,#1aa383);color:#fff;font-weight:700;font-size:13px;border-radius:10px;padding:9px 16px;cursor:pointer;box-shadow:0 4px 12px rgba(15,90,72,.24)}
+#dlGo:active{transform:scale(.97)}
+.dlEx{font-size:11.5px;color:#8a9c95}
+.dlEx b{display:inline-block;background:#f2f8f6;border:1px solid #d5e7e1;color:#1b3a32;border-radius:999px;padding:3px 9px;margin:2px 3px 2px 0;font-weight:600;cursor:pointer}
+.dlEx b:hover{border-color:#19a17e;color:#0f5a48}
+.dlsum{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:linear-gradient(135deg,#0f5a48,#137a5f);color:#eafaf4;border-radius:14px;padding:12px 15px;margin:0 0 12px}
+.dlsumL{font-size:12px;opacity:.9}
+.dlsumL b{font-size:22px;font-weight:800;margin-right:5px;color:#fff}
+.dlsumL s{text-decoration:none}
+.dlsumR{font-size:11.5px;opacity:.92;margin-left:auto}
+.dlsumR b{color:#c9fbee}
+.dlnote{background:#fdf6e8;border:1px solid #f0e0bd;color:#8a6d2f;border-radius:11px;padding:9px 12px;font-size:11.5px;margin:0 0 12px;line-height:1.6}
+.dlblk{background:#fff;border:1px solid #dbe6e3;border-radius:14px;padding:12px 13px;margin:0 0 12px}
+.dlbt{font-size:12px;font-weight:800;color:#0f5a48;letter-spacing:.5px;margin:0 0 9px;display:flex;align-items:center;gap:7px}
+.dlbt em{font-style:normal;font-size:10.5px;font-weight:600;color:#8a9c95}
+.dlit{border-top:1px dashed #e6efec;padding:9px 0 2px}
+.dlit:first-of-type{border-top:none;padding-top:2px}
+.dlitH{display:flex;gap:8px;align-items:flex-start}
+.dlitH i{flex:0 0 auto;font-style:normal;font-size:10.5px;font-weight:800;color:#0f7a52;background:#eaf6f1;border-radius:7px;padding:2px 7px;margin-top:1px;font-variant-numeric:tabular-nums}
+.dlitH span{font-size:12.5px;line-height:1.68;color:#22352e}
+.dlitF{font-size:10.5px;color:#8a9c95;margin:4px 0 0 0;line-height:1.6}
+.dlitH i.one{background:none;color:#c3d3ce;padding:0 4px;font-weight:400}
+.dlcase{background:#fff;border:1px solid #dbe6e3;border-radius:13px;padding:11px 13px;margin:0 0 9px}
+.dlcaseH{display:flex;flex-wrap:wrap;gap:7px;align-items:center;font-size:11.5px;color:#5b6f68;margin:0 0 6px}
+.dlcaseH b{font-size:12.5px;color:#16241f}
+.dlcaseH i{font-style:normal;background:#eef3f1;border-radius:999px;padding:1px 8px;font-size:10.5px;color:#41544d}
+.dlcaseX{font-size:11.5px;line-height:1.65;color:#41544d;margin:0 0 3px}
+.dlcaseX u{text-decoration:none;color:var(--brand);font-weight:700;margin-right:5px}
+.dlMore{display:inline-block;margin-top:6px;font-size:11px;color:var(--brand);background:none;border:none;border-bottom:1px dashed #bfd8d1;padding:0 0 1px;cursor:pointer}
+@media (max-width:430px){ .dlsumR{margin-left:0;flex:1 1 100%} .dlitH span{font-size:12px} }
 .pcaJump{margin-top:9px;display:inline-flex;align-items:center;gap:6px;border:1px solid #cfe3dc;background:#f1f8f5;color:#0f5a48;border-radius:999px;padding:5px 11px;font-size:11px;font-weight:700;cursor:pointer}
 .pcaJump s{text-decoration:none;color:#0f7a52;font-variant-numeric:tabular-nums}
 @media (max-width:430px){ .pcrow i{flex:0 0 70px} .pcsum{grid-template-columns:1fr} }
@@ -494,7 +544,7 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
 
 <div class="wrap">
 <main>
-  <div class="seg eight nine" id="seg">
+  <div class="seg eight nine ten" id="seg">
     <button data-v="models" class="on"><span>按型号查</span></button>
     <button data-v="spec"><span>尺寸实测</span></button>
     <button data-v="prefix"><span>按前缀</span></button>
@@ -505,6 +555,7 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
     <button data-v="semi"><span>半固态体系</span></button>
 
     <button data-v="pca"><span>异常关联</span></button>
+    <button data-v="devlab"><span>开发测试</span></button>
   </div>
   <div class="hint" id="hint"></div>
   <section id="list"></section>
@@ -525,6 +576,29 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
     <div class="pcproc" id="pckw"></div>
     <div class="pcsum" id="pcsum"></div>
     <div id="pclist"></div>
+  </section>
+
+  <section id="devlab" hidden>
+    <div class="dlLock" id="dlLock">
+      <div class="dlIco">🧪</div>
+      <div class="dlT">开发测试 · 需密码</div>
+      <div class="dlD">实验功能：输入一条异常现象，自动从 2026 年 2700 条历史异常里找出相似案例，汇总它们的原因与处理措施，给出推荐方案。</div>
+      <div class="dlRow">
+        <input id="dlPwd" type="password" autocomplete="off" placeholder="输入密码">
+        <button id="dlEnter" type="button">进入</button>
+      </div>
+      <div class="dlErr" id="dlErr"></div>
+    </div>
+    <div id="dlBody" hidden>
+      <div class="dlbar">
+        <textarea id="dlq" rows="3" placeholder="描述异常现象，例如：顶侧封槽印不居中，抽检 28PCS 不良 23PCS / 正极涂布面密度偏轻 / 分容后自燃 / 压差大"></textarea>
+        <div class="dlrow2">
+          <button id="dlGo" type="button">分析并推荐方案</button>
+          <span class="dlEx">试试：<b data-dl="槽印不居中">槽印不居中</b><b data-dl="面密度偏轻">面密度偏轻</b><b data-dl="自燃">自燃</b><b data-dl="零压">零压</b><b data-dl="压差大">压差大</b><b data-dl="漏箔">漏箔</b></span>
+        </div>
+      </div>
+      <div id="dlout"><div class="pcnone">输入异常现象后点「分析并推荐方案」，会给出可能原因、推荐长期措施、应急处置和相似历史案例</div></div>
+    </div>
   </section>
   <section id="specs" hidden></section>
   <section id="prefixes" hidden></section>
@@ -1173,6 +1247,168 @@ document.addEventListener('click', function(e){
 });
 
 
+/* ===== 开发测试：历史异常智能推荐（实验功能） ===== */
+const DLPWD = '123';
+let dlUnlocked = false, dlIdx = null;
+try{ dlUnlocked = sessionStorage.getItem('btcDevlab') === '1'; }catch(e){}
+
+function dlApplyLock(){
+  const lock = document.getElementById('dlLock'), body = document.getElementById('dlBody');
+  if(!lock || !body) return;
+  lock.hidden = dlUnlocked;
+  body.hidden = !dlUnlocked;
+  if(dlUnlocked){ const q = document.getElementById('dlq'); }
+}
+
+function dlNorm(s){
+  return (s||'').replace(/[\s\u3000]+/g,'').replace(/[，。、；：,.;:!?！？（）()【】\[\]“”\"'‘’~～\-—_\/\\+*#@]/g,'');
+}
+function dlGrams(s){
+  const o = new Set();
+  for(let i=0;i<s.length-1;i++) o.add(s.substr(i,2));
+  return o;
+}
+function dlBuild(){
+  if(dlIdx) return dlIdx;
+  const df = new Map();
+  const items = PCA_ROWS.map(function(r){
+    const g = dlGrams(dlNorm((r.c||'')+' '+(r.x||'')+' '+(r.r||'')));
+    g.forEach(function(x){ df.set(x, (df.get(x)||0)+1); });
+    return {r:r, g:g};
+  });
+  const N = Math.max(1, items.length);
+  dlIdx = {items:items, df:df, N:N};
+  return dlIdx;
+}
+function dlIdf(df, N, g){
+  const d = df.get(g) || 1;
+  return Math.log(1 + N/d);
+}
+function dlQuery(qs){
+  const idx = dlBuild(), df = idx.df, N = idx.N;
+  const qn = dlNorm(qs), qg = dlGrams(qn), out = [];
+  let qmax = 0;
+  qg.forEach(function(g){ qmax += dlIdf(df, N, g); });
+  if(qmax <= 0) qmax = 1;
+  idx.items.forEach(function(it){
+    let s = 0;
+    qg.forEach(function(g){ if(it.g.has(g)) s += dlIdf(df, N, g); });
+    if(!s) return;
+    const c = dlNorm(it.r.c||'');
+    if(c && qn.indexOf(c) >= 0) s += qmax*0.5;
+    if(it.r.pb && qn.indexOf(dlNorm(it.r.pb)) >= 0) s += qmax*0.15;
+    out.push({r:it.r, s:s, pct:Math.min(99, Math.round(s/qmax*100))});
+  });
+  out.sort(function(a,b){ return b.s - a.s; });
+  return out;
+}
+function dlAgg(items, field){
+  const M = new Map();
+  items.forEach(function(it){
+    let raw = ((it.r[field]||'')+'').replace(/\s+/g,' ').trim();
+    if(raw.replace(/\s/g,'').length < 6) return;
+    const key = raw.replace(/[\s，。、；：,.;:]/g,'').slice(0,26);
+    let g = M.get(key);
+    if(!g){ g = {full:raw, n:0, sc:0, ex:[]}; M.set(key,g); }
+    g.n++; g.sc += it.s;
+    if(raw.length > g.full.length) g.full = raw;
+    if(g.ex.length < 3){ const t = it.r.mu + (it.r.dt?(' · '+it.r.dt):''); if(g.ex.indexOf(t) < 0) g.ex.push(t); }
+  });
+  return Array.from(M.values()).sort(function(a,b){ return (b.sc/Math.max(1,b.n)) - (a.sc/Math.max(1,a.n)) || b.n - a.n; });
+}
+function dlMeasures(list, n, word){
+  if(!list.length) return '<div class="pcnone" style="padding:12px">没有可汇总的'+word+'，样本较少</div>';
+  return list.slice(0,n).map(function(g){
+    return '<div class="dlit"><div class="dlitH">'+(g.n>1?('<i>'+g.n+' 条</i>'):'<i class="one">·</i>')+'<span>'+esc(g.full)+'</span></div>'
+      + '<div class="dlitF">来源：'+esc(g.ex.join(' · '))+'</div></div>';
+  }).join('');
+}
+function dlRun(){
+  const qs = (document.getElementById('dlq').value||'').trim();
+  const out = document.getElementById('dlout');
+  if(!out) return;
+  if(!qs){
+    out.innerHTML = '<div class="pcnone">先描述一下异常现象，再点「分析并推荐方案」</div>';
+    return;
+  }
+  const res = dlQuery(qs);
+  if(!res.length){
+    out.innerHTML = '<div class="pcnone">没有找到相似的历史异常。换个说法再试，比如直接用异常类别名：自燃 / 零压 / 偏重 / 偏轻 / 槽印不居中 / 压差大 / 漏箔 / 打皱</div>';
+    return;
+  }
+  const maxS = res[0].s;
+  const pool = res.filter(function(x){ return x.pct >= 32; }).slice(0, 40);
+  const top = pool.length ? pool : res.slice(0, 8);
+  const causes = dlAgg(top, 'r'), longs = dlAgg(top, 'gg'), temps = dlAgg(top, 't');
+  const procCnt = {}, mods = {};
+  top.forEach(function(x){
+    procCnt[x.r.pb] = (procCnt[x.r.pb]||0) + 1;
+    mods[x.r.mu] = 1;
+  });
+  const procTop = Object.keys(procCnt).sort(function(a,b){ return procCnt[b]-procCnt[a]; }).slice(0,3);
+
+  let h = '<div class="dlsum"><div class="dlsumL"><b>'+top.length+'</b><s>条相似历史异常</s></div>'
+    + '<div class="dlsumR">涉及 <b>'+Object.keys(mods).length+'</b> 个型号 · 主要工序 <b>'+procTop.map(esc).join(' / ')+'</b> · 最高吻合 <b>'+res[0].pct+'%</b></div></div>';
+  if(top.length < 5) h += '<div class="dlnote">⚠ 相似样本只有 '+top.length+' 条，推荐结果参考价值有限，建议换个更通用的说法（如“零压”“自燃”）再查一次</div>';
+
+  h += '<div class="dlblk"><div class="dlbt">可能原因 <em>历史同类异常里最常出现的归因</em></div>'
+    + dlMeasures(causes, 5, '原因') + '</div>';
+
+  h += '<div class="dlblk"><div class="dlbt">推荐处理方案 · 长期措施 <em>按历史复用次数排序</em></div>'
+    + dlMeasures(longs, 6, '长期措施') + '</div>';
+
+  h += '<div class="dlblk"><div class="dlbt">应急处置 · 临时措施 <em>先止住不良下转</em></div>'
+    + dlMeasures(temps, 4, '临时措施') + '</div>';
+
+  h += '<div class="dlblk"><div class="dlbt">相似历史案例 <em>点右侧按钮看该型号全部异常</em></div>';
+  h += top.slice(0, 8).map(function(x){
+    const r = x.r;
+    return '<div class="dlcase"><div class="dlcaseH"><b>'+esc(r.mu)+'</b>'
+      + (r.dt?'<span>'+esc(r.dt)+'</span>':'')
+      + '<i>吻合 '+x.pct+'%</i>'
+      + (r.p?'<i>'+esc(r.p)+'</i>':'')
+      + (r.c?'<i>'+esc(r.c)+'</i>':'')
+      + (r.dep?'<i>'+esc(r.dep)+'</i>':'')
+      + (r.code?'<button class="dlMore pcaJump" data-code="'+esc(r.code)+'">全部 '+esc(r.code)+' ›</button>':'')
+      + '</div>'
+      + (r.x?'<div class="dlcaseX"><u>现象</u>'+esc(r.x.slice(0,150))+'</div>':'')
+      + (r.r?'<div class="dlcaseX"><u>原因</u>'+esc(r.r.slice(0,110))+'</div>':'')
+      + (r.gg?'<div class="dlcaseX"><u>长期</u>'+esc(r.gg.slice(0,110))+'</div>':'')
+      + '</div>';
+  }).join('');
+  h += '</div>';
+  h += '<div style="font-size:10.5px;color:#9aaba5;line-height:1.7;padding:2px 4px 8px">推荐逻辑：把输入描述切成字符片段，与 2700 条历史异常的「类别 + 异常描述 + 原因分析」做重合度打分（类别命中额外加权），取相似度前 60 条，把它们的临时 / 长期措施按重复次数合并排序。这是纯本地匹配，不是模型推理，最终判断仍需人工确认。</div>';
+  out.innerHTML = h;
+}
+
+function dlEnter(){
+  const p = document.getElementById('dlPwd'), err = document.getElementById('dlErr');
+  const v = (p && p.value || '').trim();
+  if(!err) return;
+  if(!v){ err.textContent = '请输入密码'; return; }
+  if(v !== DLPWD){ err.textContent = '密码错误，请重试'; if(p){ p.value=''; p.focus(); } return; }
+  dlUnlocked = true;
+  try{ sessionStorage.setItem('btcDevlab','1'); }catch(e){}
+  err.textContent = '';
+  dlApplyLock();
+  const q = document.getElementById('dlq'); if(q) q.focus();
+}
+const dlRoot = document.getElementById('devlab');
+if(dlRoot){
+  dlRoot.addEventListener('click', function(e){
+    if(e.target.id === 'dlEnter'){ dlEnter(); return; }
+    if(e.target.id === 'dlGo'){ dlRun(); return; }
+    const ex = e.target.closest ? e.target.closest('[data-dl]') : null;
+    if(ex){
+      const q = document.getElementById('dlq');
+      if(q){ q.value = ex.getAttribute('data-dl'); dlRun(); }
+    }
+  });
+  dlRoot.addEventListener('keydown', function(e){
+    if(e.target.id === 'dlPwd' && e.key === 'Enter'){ e.preventDefault(); dlEnter(); return; }
+    if(e.target.id === 'dlq' && (e.ctrlKey || e.metaKey) && e.key === 'Enter'){ e.preventDefault(); dlRun(); }
+  });
+}
 let view = 'models';
 let pairMode = 'pos';
 
@@ -2007,7 +2243,8 @@ function render(){
   const isSemi = view === 'semi';
 
   const isPca = view === 'pca';
-  elList.hidden = isPrefix || isPairs || isSpec || isPlan || isProc || isPm || isSemi || isPca;
+  const isDev = view === 'devlab';
+  elList.hidden = isPrefix || isPairs || isSpec || isPlan || isProc || isPm || isSemi || isPca || isDev;
   elPrefix.hidden = !isPrefix;
   elPairs.hidden = !isPairs;
   elSpecs.hidden = !isSpec;
@@ -2022,12 +2259,20 @@ function render(){
   const elPca = document.getElementById('pca');
 
   if(elPca) elPca.hidden = !isPca;
-  if(elRules) elRules.hidden = isPm || isSemi || isPca;
+  if(elRules) elRules.hidden = isPm || isSemi || isPca || isDev;
+  const elDev = document.getElementById('devlab');
+  if(elDev) elDev.hidden = !isDev;
   if(elSemi) elSemi.hidden = !isSemi;
 
   if(isPca){
     elHint.innerHTML = '<span>2026 年预防纠正措施 · <b>'+PCA_ROWS.length+'</b> 条异常记录 · 输入型号 / 前缀码 / 工序即可查关联异常</span>';
     renderPca();
+    return;
+  }
+
+  if(isDev){
+    elHint.innerHTML = '<span>开发测试 · 异常智能推荐 · 基于 <b>'+PCA_ROWS.length+'</b> 条历史异常的原因与措施自动汇总 · 结果仅供参考</span>';
+    dlApplyLock();
     return;
   }
 
