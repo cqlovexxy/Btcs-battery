@@ -480,6 +480,9 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
 .dlrow2{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-top:10px}
 #dlGo{border:none;background:linear-gradient(135deg,#0f5a48,#1aa383);color:#fff;font-weight:700;font-size:13px;border-radius:10px;padding:9px 16px;cursor:pointer;box-shadow:0 4px 12px rgba(15,90,72,.24)}
 #dlGo:active{transform:scale(.97)}
+.dlchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.dlclab{font-size:11px;color:#7b8d86;font-weight:700;margin-right:2px}
+.dlwarn{margin:0 0 10px;padding:9px 11px;border-radius:10px;background:#fff7e8;border:1px solid #f0dcb4;color:#8a6d2f;font-size:11px;line-height:1.65}
 .dlEx{font-size:11.5px;color:#8a9c95}
 .dlEx b{display:inline-block;background:#f2f8f6;border:1px solid #d5e7e1;color:#1b3a32;border-radius:999px;padding:3px 9px;margin:2px 3px 2px 0;font-weight:600;cursor:pointer}
 .dlEx b:hover{border-color:#19a17e;color:#0f5a48}
@@ -1361,20 +1364,74 @@ function dlAgg(items, field){
     if(raw.replace(/\s/g,'').length < 6) return;
     const key = raw.replace(/[\s，。、；：,.;:]/g,'').slice(0,26);
     let g = M.get(key);
-    if(!g){ g = {full:raw, n:0, sc:0, ex:[]}; M.set(key,g); }
+    if(!g){ g = {full:raw, n:0, sc:0, ex:[], pb:{}}; M.set(key,g); }
     g.n++; g.sc += it.s;
+    if(it.r.pb) g.pb[it.r.pb] = (g.pb[it.r.pb]||0) + 1;
     if(raw.length > g.full.length) g.full = raw;
     if(g.ex.length < 3){ const t = it.r.mu + (it.r.dt?(' · '+it.r.dt):''); if(g.ex.indexOf(t) < 0) g.ex.push(t); }
   });
   return Array.from(M.values()).sort(function(a,b){ return (b.sc/Math.max(1,b.n)) - (a.sc/Math.max(1,a.n)) || b.n - a.n; });
 }
+function dlPbTag(pb){
+  const ks = Object.keys(pb||{}).sort(function(a,b){ return pb[b]-pb[a]; }).slice(0,2);
+  return ks.length ? ks.join(' / ') : '';
+}
 function dlMeasures(list, n, word){
   if(!list.length) return '<div class="pcnone" style="padding:12px">没有可汇总的'+word+'，样本较少</div>';
   return list.slice(0,n).map(function(g){
+    const pbt = dlPbTag(g.pb);
     return '<div class="dlit"><div class="dlitH">'+(g.n>1?('<i>'+g.n+' 条</i>'):'<i class="one">·</i>')+'<span>'+esc(g.full)+'</span></div>'
-      + '<div class="dlitF">来源：'+esc(g.ex.join(' · '))+'</div></div>';
+      + '<div class="dlitF">'+(pbt?('工序 '+esc(pbt)+' · '):'')+'来源：'+esc(g.ex.join(' · '))+'</div></div>';
   }).join('');
 }
+
+/* 工序识别：先认工序关键词，认不到再按异常现象推断常见工序 */
+const DLPROC_HINT = [
+  ['二封', /二封|一封|封口|封印|封边|封头|封尾|封嘴|封刀|二封机|保液|液失/],
+  ['顶侧封', /顶侧封|顶封|侧封|顶边|侧边封|封边不良/],
+  ['注液', /注液|注液量|液量|失液|抽真空/],
+  ['涂布', /涂布|面密度|敷料|露箔|掉粉|涂膜|削薄|留白|裂纹/],
+  ['对辊', /对辊|辊压|压实|反弹/],
+  ['分切', /分切|毛刺|披锋|切刀|毛边/],
+  ['模切', /模切|冲切|切偏|极片尺寸/],
+  ['卷绕/叠片', /卷绕|叠片|打皱|错位|对齐|overhang/i],
+  ['化成', /化成|自放电|压差|K值|零压|低电压|鼓胀|产气|sei/i],
+  ['分容', /分容|容量低|容量偏|掉容|循环/],
+  ['OCV/测试', /ocv|内阻|电压|测试|自放电率/i],
+  ['烘烤', /烘烤|烘干|水分|含水/],
+  ['老化', /老化|高温存储|存储/],
+  ['喷码', /喷码|喷印|条码|二维码|字符/],
+  ['包装/外观', /包装|外观|目检|脏污|划伤|变形/],
+  ['点焊', /点焊|超焊|焊接|虚焊|焊印/],
+  ['切折贴', /切折贴|贴膜|折边|胶带/],
+  ['冲壳', /冲壳|铝塑膜|成型|壳口/],
+  ['配料', /配料|浆料|固含|粘度|搅拌|分散/]
+];
+const DLDEF_HINT = [
+  [/超厚|偏厚|厚度超|过厚/, ['二封','涂布','对辊']],
+  [/超宽|宽度超|偏宽/, ['二封']],
+  [/偏重|偏轻|重量超|超重|失重/, ['注液','二封']],
+  [/漏液|渗液|漏液不良/, ['二封','注液']],
+  [/打皱|褶皱|折皱/, ['卷绕/叠片','涂布']],
+  [/毛刺|披锋/, ['分切','模切']],
+  [/自放电|压差|掉压|零压|低电压/, ['化成','OCV/测试','老化']],
+  [/鼓胀|胀气|产气/, ['化成','烘烤']],
+  [/容量低|容量偏|掉容/, ['分容','注液']],
+  [/内阻大|内阻偏|高内阻/, ['点焊','OCV/测试','注液']],
+  [/脏污|划伤|变形/, ['包装/外观']],
+  [/条码|字符|喷码/, ['喷码']]
+];
+function dlDetect(qn){
+  for(let i=0;i<DLPROC_HINT.length;i++){
+    if(DLPROC_HINT[i][1].test(qn)) return {procs:[DLPROC_HINT[i][0]], why:'工序关键词'};
+  }
+  for(let j=0;j<DLDEF_HINT.length;j++){
+    if(DLDEF_HINT[j][0].test(qn)) return {procs:DLDEF_HINT[j][1].slice(0,3), why:'按异常现象推断'};
+  }
+  return {procs:[], why:''};
+}
+
+let dlSel = '__auto';
 function dlRun(){
   const qs = (document.getElementById('dlq').value||'').trim();
   const out = document.getElementById('dlout');
@@ -1383,37 +1440,68 @@ function dlRun(){
     out.innerHTML = '<div class="pcnone">先描述一下异常现象，再点「分析并推荐方案」</div>';
     return;
   }
+  const qn = dlNorm(qs);
+  const det = dlDetect(qn);
+  const sel = (dlSel === '__auto') ? det.procs.slice() : (dlSel ? [dlSel] : []);
   const res = dlQuery(qs);
   if(!res.length){
     out.innerHTML = '<div class="pcnone">没有找到相似的历史异常。换个说法再试，比如直接用异常类别名：自燃 / 零压 / 偏重 / 偏轻 / 槽印不居中 / 压差大 / 漏箔 / 打皱</div>';
     return;
   }
-  const maxS = res[0].s;
-  const pool = res.filter(function(x){ return x.pct >= 32; }).slice(0, 40);
-  const top = pool.length ? pool : res.slice(0, 8);
-  const causes = dlAgg(top, 'r'), longs = dlAgg(top, 'gg'), temps = dlAgg(top, 't');
+
+  let pool = sel.length ? res.filter(function(x){ return sel.indexOf(x.r.pb) >= 0; }) : res;
+  let fell = false, fellN = pool.length;
+  if(sel.length && pool.length < 3 && res.length > pool.length){ pool = res; fell = true; }
+  /* 多工序推断时只保留主工序，避免次要工序（如涂布）的措施混进来 */
+  let prefer = '';
+  if(sel.length > 1 && !fell){
+    const c0 = pool.filter(function(x){ return x.r.pb === sel[0]; }).length;
+    if(c0 >= 3){ pool = pool.filter(function(x){ return x.r.pb === sel[0]; }); prefer = sel[0]; }
+  }
+
+  /* 工序 chip */
+  const pc = {};
+  res.forEach(function(x){ const k = x.r.pb || '（未填）'; pc[k] = (pc[k]||0)+1; });
+  const pbList = Object.keys(pc).sort(function(a,b){ return pc[b]-pc[a]; }).slice(0,7);
+  let chips = '<div class="dlchips"><span class="dlclab">工序</span>'
+    + '<span class="pchip'+(dlSel==='__auto'?' on':'')+'" data-dlp="__auto">自动识别'+(sel.length?('：'+esc(sel.join(' / '))):'：未识别')+'</span>'
+    + '<span class="pchip'+(dlSel===''?' on':'')+'" data-dlp="all">全部工序 '+res.length+'</span>';
+  chips += pbList.map(function(k){
+    return '<span class="pchip'+(dlSel===k?' on':'')+'" data-dlp="'+esc(k)+'">'+esc(k)+' <b>'+pc[k]+'</b></span>';
+  }).join('');
+  chips += '</div>';
+
+  const top = pool.filter(function(x){ return x.pct >= 32; }).slice(0, 40);
+  const packed = top.length ? top : pool.slice(0, 8);
+  const causes = dlAgg(packed, 'r'), longs = dlAgg(packed, 'gg'), temps = dlAgg(packed, 't');
   const procCnt = {}, mods = {};
-  top.forEach(function(x){
-    procCnt[x.r.pb] = (procCnt[x.r.pb]||0) + 1;
+  packed.forEach(function(x){
+    const k = x.r.pb || '（未填）';
+    procCnt[k] = (procCnt[k]||0) + 1;
     mods[x.r.mu] = 1;
   });
   const procTop = Object.keys(procCnt).sort(function(a,b){ return procCnt[b]-procCnt[a]; }).slice(0,3);
+  const scope = sel.length ? ('仅 ' + (prefer || sel.join(' / ')) + ' 工序') : '全部工序';
 
-  let h = '<div class="dlsum"><div class="dlsumL"><b>'+top.length+'</b><s>条相似历史异常</s></div>'
-    + '<div class="dlsumR">涉及 <b>'+Object.keys(mods).length+'</b> 个型号 · 主要工序 <b>'+procTop.map(esc).join(' / ')+'</b> · 最高吻合 <b>'+res[0].pct+'%</b></div></div>';
-  if(top.length < 5) h += '<div class="dlnote">⚠ 相似样本只有 '+top.length+' 条，推荐结果参考价值有限，建议换个更通用的说法（如“零压”“自燃”）再查一次</div>';
+  let h = chips;
+  if(fell) h += '<div class="dlwarn">⚠ 「' + esc(sel.join(' / ')) + '」工序下只有 ' + fellN + ' 条相似异常，样本不足，已自动放开全部工序；结果里会标注每条措施来自哪个工序。</div>';
+  else if(sel.length) h += '<div class="dlwarn" style="background:#eef8f3;border-color:#cbe7db;color:#0f5a48">已按' + esc(det.why || '指定工序') + '锁定「' + esc(prefer || sel.join(' / ')) + '」工序，只用同类工序的 ' + pool.length + ' 条历史异常做推荐，不会混入其他工序的措施。' + (prefer ? '（' + esc(sel.slice(1).join(' / ')) + ' 的措施可在上方工序按钮切换查看）' : '') + '</div>';
+
+  h += '<div class="dlsum"><div class="dlsumL"><b>'+packed.length+'</b><s>条相似历史异常</s></div>'
+    + '<div class="dlsumR">范围 <b>'+esc(scope)+'</b> · 涉及 <b>'+Object.keys(mods).length+'</b> 个型号 · 主要工序 <b>'+procTop.map(esc).join(' / ')+'</b> · 最高吻合 <b>'+res[0].pct+'%</b></div></div>';
+  if(packed.length < 5) h += '<div class="dlnote">⚠ 相似样本只有 '+packed.length+' 条，推荐结果参考价值有限，建议换个更通用的说法（如“零压”“自燃”）再查一次</div>';
 
   h += '<div class="dlblk"><div class="dlbt">可能原因 <em>历史同类异常里最常出现的归因</em></div>'
     + dlMeasures(causes, 5, '原因') + '</div>';
 
-  h += '<div class="dlblk"><div class="dlbt">推荐处理方案 · 长期措施 <em>按历史复用次数排序</em></div>'
+  h += '<div class="dlblk"><div class="dlbt">推荐处理方案 · 长期措施 <em>按历史复用次数排序 + 工序一致</em></div>'
     + dlMeasures(longs, 6, '长期措施') + '</div>';
 
   h += '<div class="dlblk"><div class="dlbt">应急处置 · 临时措施 <em>先止住不良下转</em></div>'
     + dlMeasures(temps, 4, '临时措施') + '</div>';
 
   h += '<div class="dlblk"><div class="dlbt">相似历史案例 <em>点右侧按钮看该型号全部异常</em></div>';
-  h += top.slice(0, 8).map(function(x){
+  h += packed.slice(0, 8).map(function(x){
     const r = x.r;
     return '<div class="dlcase"><div class="dlcaseH"><b>'+esc(r.mu)+'</b>'
       + (r.dt?'<span>'+esc(r.dt)+'</span>':'')
@@ -1429,7 +1517,7 @@ function dlRun(){
       + '</div>';
   }).join('');
   h += '</div>';
-  h += '<div style="font-size:10.5px;color:#9aaba5;line-height:1.7;padding:2px 4px 8px">推荐逻辑：把输入描述切成字符片段，与 2700 条历史异常的「类别 + 异常描述 + 原因分析」做重合度打分（类别命中额外加权），取相似度前 60 条，把它们的临时 / 长期措施按重复次数合并排序。这是纯本地匹配，不是模型推理，最终判断仍需人工确认。</div>';
+  h += '<div style="font-size:10.5px;color:#9aaba5;line-height:1.7;padding:2px 4px 8px">推荐逻辑：① 先从输入里识别工序（二封 / 涂布 / 注液 / 化成 …），识别到了就只在该工序的历史异常里找，避免跨工序乱推；识别不到再按现象推断（如“超厚”→二封/涂布/对辊），也可手动点上面的工序切换。② 把描述切成字符片段，与 2700 条历史异常的「类别 + 异常描述 + 原因分析」做重合度打分，取相似度高的前 40 条，把临时 / 长期措施按重复次数合并排序。这是纯本地匹配，不是模型推理，最终判断仍需人工确认。</div>';
   out.innerHTML = h;
 }
 
@@ -1450,6 +1538,8 @@ if(dlRoot){
   dlRoot.addEventListener('click', function(e){
     if(e.target.id === 'dlEnter'){ dlEnter(); return; }
     if(e.target.id === 'dlGo'){ dlRun(); return; }
+    const dp = e.target.closest ? e.target.closest('[data-dlp]') : null;
+    if(dp){ const v = dp.getAttribute('data-dlp'); dlSel = (v === 'all') ? '' : v; dlRun(); return; }
     const ex = e.target.closest ? e.target.closest('[data-dl]') : null;
     if(ex){
       const q = document.getElementById('dlq');
