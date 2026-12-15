@@ -292,14 +292,21 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
     border-radius:11px;padding:8px 16px;max-width:100%;
     box-shadow:0 6px 16px rgba(0,0,0,.22),0 0 0 1px rgba(255,255,255,.55) inset}
   .brandPlate img{display:block;height:34px;width:auto;max-width:100%}
-  .brandbar{display:flex;flex-direction:column;align-items:center;gap:4px;margin-bottom:11px}
+  .brandbar{display:flex;flex-direction:column;align-items:center;gap:3px;
+    width:-moz-fit-content;width:fit-content;max-width:100%;margin:0 auto 12px;
+    padding:9px 26px 10px;border-radius:16px;
+    background:rgba(255,255,255,.10);
+    border:1px solid rgba(255,255,255,.20);
+    -webkit-backdrop-filter:blur(9px) saturate(1.15);backdrop-filter:blur(9px) saturate(1.15);
+    box-shadow:0 8px 20px rgba(6,26,24,.22),inset 0 1px 0 rgba(255,255,255,.18)}
   .brandName{display:block;font-family:"Source Han Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
     font-size:21px;font-weight:600;letter-spacing:.18em;text-indent:.18em;line-height:1.25;
-    color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.28)}
+    color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.22)}
   .brandNameEn{display:block;font-family:"Optima","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
     font-size:9.5px;letter-spacing:.26em;text-indent:.26em;text-transform:uppercase;line-height:1.2;
-    color:rgba(255,255,255,.8);white-space:nowrap}
+    color:rgba(176,226,215,.92);white-space:nowrap}
   @media (max-width:430px){
+    .brandbar{padding:7px 16px 8px;border-radius:13px;margin-bottom:10px}
     .brandName{font-size:17px;letter-spacing:.14em;text-indent:.14em}
     .brandNameEn{font-size:7.6px;letter-spacing:.16em;text-indent:.16em}
   }
@@ -1646,6 +1653,7 @@ document.querySelectorAll('img[data-logo-mark]').forEach(function(el){ el.src = 
 </script>
 </body>
 </html>
+
 
 
 
