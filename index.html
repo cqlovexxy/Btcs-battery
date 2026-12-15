@@ -254,6 +254,20 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
   #proc .procResvT { font-size: 12.5px; font-weight: 700; color: #7c8b87; }
   #proc .procResvD { font-size: 12px; color: #93a19d; line-height: 1.8; margin-top: 4px; }
   @media (max-width: 560px) { #proc .kv { grid-template-columns: 108px 1fr; } }
+
+  #proc .lockwrap[hidden], #proc .lockBar[hidden] { display: none !important; }
+  #proc .lockwrap { display: flex; justify-content: center; padding: 30px 0 34px; }
+  #proc .lockbox { background: #fff; border: 1px solid #e3e9e7; border-radius: 14px; padding: 26px 24px 18px; width: 100%; max-width: 400px; text-align: center; box-shadow: 0 8px 22px rgba(31,78,74,.07); }
+  #proc .lockIco { font-size: 24px; }
+  #proc .lockT { font-size: 15px; font-weight: 700; color: #16231f; margin: 8px 0 5px; }
+  #proc .lockD { font-size: 12px; color: #8c9a97; margin-bottom: 16px; }
+  #proc .lockRow { display: flex; gap: 8px; }
+  #proc .lockRow input { flex: 1; min-width: 0; border: 1px solid #d9e2df; border-radius: 9px; padding: 10px 12px; font-size: 14px; outline: none; letter-spacing: 2px; }
+  #proc .lockRow input:focus { border-color: #1f4e4a; box-shadow: 0 0 0 3px rgba(31,78,74,.08); }
+  #proc .lockRow button { background: #1f4e4a; color: #fff; border: 0; border-radius: 9px; padding: 0 18px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  #proc .lockErr { min-height: 18px; font-size: 12px; color: #c0392b; margin-top: 9px; }
+  #proc .lockBar { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+  #proc .lockBar button { font-size: 11.5px; color: #7c8b87; background: #fff; border: 1px solid #e3e9e7; border-radius: 999px; padding: 4px 10px; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -308,6 +322,19 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
 
 
   <section id="proc" hidden>
+    <div class="lockwrap" id="procLock">
+      <div class="lockbox">
+        <div class="lockIco">🔒</div>
+        <div class="lockT">工艺文件库 · 需授权查看</div>
+        <div class="lockD">受控工艺文件，请输入访问密码</div>
+        <div class="lockRow">
+          <input id="procPwd" type="password" autocomplete="off" placeholder="访问密码">
+          <button id="procPwdBtn" type="button">进入</button>
+        </div>
+        <div class="lockErr" id="procErr"></div>
+      </div>
+    </div>
+    <div class="lockBar" id="procLockBar" hidden><button type="button" id="procRelock">🔒 锁定 · 退出查看</button></div>
     <div class="procIntro">
       <b>工艺文件库</b>　受控工艺标准与精切图纸的电子存档。可按<b>型号</b>、<b>容量</b>或<b>文件编号</b>检索；电子件仅供车间查阅，正式执行以受控纸质原件为准。
     </div>
@@ -1120,6 +1147,59 @@ function renderProc(){
   document.getElementById('procBody').innerHTML = html;
 }
 
+
+/* ===== 工艺文件访问密码（前端门禁） ===== */
+const PROC_PWD = 'btc01';
+function procUnlocked(){
+  try { return sessionStorage.getItem('btcProc') === '1'; } catch(e) { return false; }
+}
+function applyProcLock(){
+  const on = procUnlocked();
+  const lock = document.getElementById('procLock');
+  const bar = document.getElementById('procLockBar');
+  const intro = document.querySelector('#proc .procIntro');
+  const body = document.getElementById('procBody');
+  const resv = document.querySelector('#proc .procResv');
+  if(lock) lock.hidden = on;
+  if(bar) bar.hidden = !on;
+  [intro, body, resv].forEach(function(el){ if(el) el.hidden = !on; });
+}
+function procHint(unlocked){
+  const h = document.getElementById('hint');
+  if(!h) return;
+  const q = (elQ.value || '').trim();
+  h.innerHTML = unlocked
+    ? (q ? '<span>工艺文件检索：<b>' + esc(q) + '</b></span>'
+         : '<span>工艺文件库 · <b>' + DOCS.length + '</b> 份文件 / <b>' + STD.length + '</b> 个型号标准尺寸 · 支持按型号、容量、文件编号检索</span>')
+    : '<span>工艺文件库 · <b>已加密</b> · 输入访问密码后查看</span>';
+}
+function procTryUnlock(){
+  const inp = document.getElementById('procPwd');
+  const err = document.getElementById('procErr');
+  const val = (inp && inp.value || '').trim();
+  if(!val){ err.textContent = '请输入密码'; return; }
+  if(val.toLowerCase() === PROC_PWD){
+    try { sessionStorage.setItem('btcProc', '1'); } catch(e) {}
+    inp.value = ''; err.textContent = '';
+    applyProcLock(); renderProc(); procHint(true);
+  } else {
+    err.textContent = '密码错误，请重试';
+    inp.value = ''; inp.focus();
+  }
+}
+(function(){
+  const btn = document.getElementById('procPwdBtn');
+  const inp = document.getElementById('procPwd');
+  const rel = document.getElementById('procRelock');
+  if(btn) btn.addEventListener('click', procTryUnlock);
+  if(inp) inp.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); procTryUnlock(); } });
+  if(rel) rel.addEventListener('click', function(){
+    try { sessionStorage.removeItem('btcProc'); } catch(e) {}
+    const body = document.getElementById('procBody'); if(body) body.innerHTML = '';
+    applyProcLock(); procHint(false);
+  });
+})();
+
 function render(){
   const q = elQ.value.trim();
   elClr.style.display = q ? 'block' : 'none';
@@ -1138,10 +1218,10 @@ function render(){
   if(elProc) elProc.hidden = !isProc;
 
   if(isProc){
-    elHint.innerHTML = elQ.value.trim()
-      ? '<span>工艺文件检索：<b>' + esc(elQ.value.trim()) + '</b></span>'
-      : '<span>工艺文件库 · <b>' + DOCS.length + '</b> 份文件 / <b>' + STD.length + '</b> 个型号标准尺寸 · 支持按型号、容量、文件编号检索</span>';
-    renderProc();
+    const unlocked = procUnlocked();
+    applyProcLock();
+    procHint(unlocked);
+    if(unlocked) renderProc();
     return;
   }
   if(isPlan){
