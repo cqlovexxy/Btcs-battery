@@ -129,12 +129,8 @@
   .seg.sub{margin-bottom:9px;background:#eef3f2}
   .seg.sub button{font-size:12px;padding:7px 2px;font-weight:500}
   .seg.sub button.on{font-weight:700}
-  .pfxHead{display:flex;align-items:center;gap:8px;margin:18px 0 0;padding:11px 12px;
-    background:#f7faf8;border:1px dashed #cfe0d7;border-radius:11px;cursor:pointer}
-  .pfxHead span{font-size:13px;font-weight:700;color:var(--brand);flex:0 0 auto;white-space:nowrap}
-  .pfxHead i{font-size:11.5px;color:#7b8a83;font-style:normal;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .pfxHead .pchev{font-size:11.5px;color:#4a5c53;font-weight:600;flex:0 0 auto}
-  #prefixes{margin-top:10px}
+  .seg.sub.three button{font-size:11.5px;padding:7px 1px}
+  @media (max-width:430px){ .seg.sub.three button{font-size:10.8px} }
 
   /* 前缀卡 */
   .pcard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 13px;margin-bottom:10px;
@@ -639,12 +635,12 @@ body.pmonly #pm{display:block !important}
   </section>
   <section id="specs" hidden></section>
   <section id="pairs" hidden>
-    <div class="seg sub" id="subseg">
+    <div class="seg sub three" id="subseg">
       <button data-p="pos" class="on"><span>按正极查负极</span></button>
       <button data-p="neg"><span>按负极查正极</span></button>
+      <button data-p="pre"><span>按前缀查体系</span></button>
     </div>
     <div id="pairlist"></div>
-    <div class="pfxHead" id="pfxHead"></div>
     <div id="prefixes" hidden></div>
   </section>
 
@@ -2267,9 +2263,13 @@ function pairCard(g, byPos){
 }
 
 function renderPairs(rows){
+  const isPre = pairMode === 'pre';
+  elPairList.hidden = isPre;
+  elPrefix.hidden = !isPre;
+  if(isPre){ renderPrefix(rows); return; }
   const list = pairStats(rows, pairMode === 'pos');
   elHint.innerHTML = '<span><b>'+list.length+'</b> 种'+(pairMode==='pos'?'正极牌号':'负极体系')
-    + ' · 条越长配得越多 · 点卡片查型号 · 下方可按前缀看体系集中度</span>';
+    + ' · 条越长配得越多 · 点卡片查型号</span>';
   if(!list.length){
     elPairList.innerHTML = '<div class="empty">当前条件下没有可搭配的记录。</div>';
     return;
@@ -2820,18 +2820,12 @@ document.getElementById('pmCards').addEventListener('click', function(e){
 });
 document.getElementById('pmBack').addEventListener('click', pmBackTo);
 
-let pfxOpen = false;
 function renderPrefix(rows){
   const groups = groupByPrefix(rows);
-  const h = document.getElementById('pfxHead');
-  const box = elPrefix;
-  if(!h || !box) return;
-  h.innerHTML = '<span>按前缀 · 体系分布</span>'
-    + '<i>'+groups.length+' 类前缀 · 点开看每个前缀下的正负极集中度</i>'
-    + '<b class="pchev">'+(pfxOpen ? '收起 ⌃' : '展开 ⌄')+'</b>';
-  box.hidden = !pfxOpen;
-  if(!pfxOpen) return;
-  box.innerHTML = groups.length
+  elHint.innerHTML = elQ.value.trim()
+    ? '<span>匹配 <b>'+groups.length+'</b> 类前缀 / <b>'+rows.length+'</b> 个型号 · 点卡片查型号清单</span>'
+    : '<span><b>'+groups.length+'</b> 类前缀 · 条越长占比越高 · 点卡片查型号清单</span>';
+  elPrefix.innerHTML = groups.length
     ? groups.map(prefixCard).join('')
     : '<div class="empty">当前条件下没有可统计的前缀。</div>';
 }
@@ -2903,7 +2897,7 @@ function render(){
     return;
   }
   if(isSpec){ renderSpecs(); return; }
-  if(isPairs){ renderPairs(rows); renderPrefix(rows); return; }
+  if(isPairs){ renderPairs(rows); return; }
 
   elHint.innerHTML = q
     ? '<span>匹配 <b>'+rows.length+'</b> 个型号</span>'
@@ -2974,11 +2968,6 @@ elSubSeg.addEventListener('click', e=>{
   Array.prototype.forEach.call(elSubSeg.querySelectorAll('button'), x=>{
     x.classList.toggle('on', x.dataset.p === pairMode);
   });
-  render();
-});
-
-document.getElementById('pfxHead').addEventListener('click', ()=>{
-  pfxOpen = !pfxOpen;
   render();
 });
 
