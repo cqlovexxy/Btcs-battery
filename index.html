@@ -103,6 +103,19 @@
   header::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;
     background:linear-gradient(90deg, rgba(4,180,156,0), rgba(4,180,156,.55), rgba(4,180,156,0))}
   .cpk-ok{color:#0f766e}.cpk-mid{color:#b45309}.cpk-bad{color:#b91c1c}
+  /* ===== 安装到桌面（PWA） ===== */
+  #pwaBtn{position:fixed;right:14px;bottom:14px;z-index:70;display:none;align-items:center;gap:6px;
+    border:1px solid rgba(15,118,110,.22);background:#fff;color:#0f766e;border-radius:999px;
+    padding:9px 14px;font-size:12.5px;font-weight:600;font-family:inherit;cursor:pointer;
+    box-shadow:0 8px 22px rgba(14,59,54,.16);transition:transform .15s ease, box-shadow .15s ease}
+  #pwaBtn.show{display:inline-flex}
+  #pwaBtn:hover{transform:translateY(-1px);box-shadow:0 12px 26px rgba(14,59,54,.22)}
+  #pwaBtn.ready{background:#0f766e;color:#fff;border-color:#0f766e}
+  #pwaToast{position:fixed;right:14px;bottom:60px;z-index:71;display:none;max-width:268px;
+    background:#153f3a;color:#e6fbf6;font-size:12px;line-height:1.55;padding:10px 13px;border-radius:11px;
+    box-shadow:0 12px 28px rgba(0,0,0,.24)}
+  #pwaToast.show{display:block}
+  @media (max-width:520px){ #pwaBtn{right:10px;bottom:10px;padding:8px 12px;font-size:12px} }
 
   main{padding:12px 12px 0}
   .hint{font-size:12px;color:var(--ink2);padding:2px 4px 10px}
@@ -665,6 +678,8 @@ body.pmonly #pm{display:block !important}
 <div class="wrap">
 <main>
   <div class="pmTop" id="pmBar" hidden><b>喷码专用视图</b><span>只显示喷码生成，型号库 / 异常 / 工艺等模块已隐藏</span><button type="button" id="pmExit">退出</button></div>
+  <button type="button" id="pwaBtn">⤓ 安装到桌面</button>
+  <div id="pwaToast"></div>
   <div class="seg eight nine segC" id="seg">
     <button data-v="models" class="on"><i>🔍</i><span>按型号查</span></button>
     <button data-v="spec"><i>📏</i><span>尺寸实测</span></button>
@@ -3581,8 +3596,67 @@ document.addEventListener('click', e=>{
   });
 })();
 
-if(location.protocol === 'https:' && 'serviceWorker' in navigator){
+if((location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost') && 'serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+/* ===== 安装到桌面（PWA 安装引导，仅第一次打开自动弹一次） ===== */
+var pwaEvt = null;
+var elPwa = document.getElementById('pwaBtn');
+var elPwaT = document.getElementById('pwaToast');
+var pwaStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+var PWA_KEY = 'btcs.pwa.firstask.v1';
+var pwaFirstVisit = false;
+try{ pwaFirstVisit = !localStorage.getItem(PWA_KEY); }catch(e){ pwaFirstVisit = true; }
+function pwaMarkAsked(){ try{ localStorage.setItem(PWA_KEY, '1'); }catch(e){} }
+function pwaTip(msg){
+  if(!elPwaT) return;
+  elPwaT.textContent = msg;
+  elPwaT.classList.add('show');
+  clearTimeout(pwaTip._t);
+  pwaTip._t = setTimeout(function(){ elPwaT.classList.remove('show'); }, 7000);
+}
+function pwaDoPrompt(){
+  if(!pwaEvt) return false;
+  var ev = pwaEvt; pwaEvt = null;
+  try{
+    var pr = ev.prompt();
+    if(pr && pr.catch) pr.catch(function(){
+      pwaTip('浏览器没有放出安装框：点右下角「安装到桌面」，或点地址栏右侧「安装」图标。');
+    });
+  }catch(e){ return false; }
+  ev.userChoice && ev.userChoice.then(function(r){
+    if(r.outcome === 'accepted') elPwa.classList.remove('show');
+  });
+  return true;
+}
+if(elPwa && !pwaStandalone){
+  elPwa.classList.add('show');
+  if(elPwaT) elPwaT.addEventListener('click', function(){ elPwaT.classList.remove('show'); });
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault();
+    pwaEvt = e;
+    elPwa.classList.add('ready');
+    /* 只在第一次（第一次具备安装资格）时自动弹一次安装框，之后靠右下角按钮手动装 */
+    if(pwaFirstVisit){
+      pwaFirstVisit = false;
+      pwaMarkAsked();
+      setTimeout(function(){
+        if(!pwaDoPrompt()){
+          pwaTip('点右下角「安装到桌面」，或在地址栏右侧点「安装」图标。');
+        }
+      }, 900);
+    }
+  });
+  window.addEventListener('appinstalled', function(){
+    elPwa.classList.remove('show');
+    pwaTip('已安装到桌面，双击图标即可打开，断网也能用。');
+  });
+  elPwa.addEventListener('click', function(){
+    if(!pwaDoPrompt()){
+      pwaTip('当前浏览器未提供自动安装：点地址栏右侧「安装」图标（小电脑/加号），或用菜单「安装页面为应用」。');
+    }
+  });
 }
 
 renderChips();
