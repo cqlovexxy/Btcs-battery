@@ -44,9 +44,37 @@
     width:22px;height:22px;border-radius:50%;font-size:13px;line-height:1;cursor:pointer;display:none}
   .chips{display:flex;gap:7px;margin-top:9px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
   .chips::-webkit-scrollbar{display:none}
+  /* 内容区搜索卡（原头部搜索搬进来） */
+  .qcard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 11px 9px;
+    margin:0 0 11px;box-shadow:0 2px 10px rgba(14,59,54,.06)}
+  .qcard[hidden]{display:none !important}
+  .qcard .searchbox input{background:#f2f7f5;border:1px solid #e3ece9;box-shadow:none}
+  .qcard .searchbox .clr{background:#e6efec}
+  .qcard .chip{border:1px solid #d8e6e1;color:#2b6159;background:#f4f9f7;font-weight:500}
+  .qcard .chip.on{background:#0f5a48;border-color:#0f5a48;color:#fff;font-weight:600}
+  .qcard .chips{margin-top:8px}
   .chip{flex:0 0 auto;border:1px solid rgba(255,255,255,.28);color:#d6f2eb;background:rgba(255,255,255,.08);
     padding:5px 11px;border-radius:999px;font-size:12.5px;cursor:pointer;white-space:nowrap}
   .chip.on{background:var(--brand2);border-color:var(--brand2);color:#03302b;font-weight:600}
+  /* ===== v1.14：工具条 / 最近查看 / Cpk 标签 ===== */
+  .qtools{display:flex;gap:8px;margin-top:8px}
+  .qtools[hidden]{display:none}
+  .qtools button{flex:1;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#d8f4ee;
+    border-radius:9px;padding:6px 8px;font-size:12px;cursor:pointer;font-family:inherit;white-space:nowrap}
+  .qtools button:active{background:rgba(255,255,255,.22)}
+  .recentbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 14px 9px;font-size:11.5px;color:var(--ink2)}
+  .recentbar>span{opacity:.8}
+  .recentbar button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 9px;
+    font-size:11.5px;color:var(--ink2);cursor:pointer;font-family:inherit}
+  .cpkTag{margin-left:auto;font-weight:600}
+  .pareto svg{width:100%;height:auto;display:block;margin-top:2px}
+  .ptk{display:flex;gap:6px;margin:2px 0 4px}
+  .ptk button{border:1px solid var(--line);background:#fff;color:var(--ink2);border-radius:999px;
+    padding:3px 11px;font-size:11.5px;cursor:pointer;font-family:inherit}
+  .ptk button.on{background:var(--brand2);border-color:var(--brand2);color:#04302b;font-weight:600}
+  .pnote{font-size:10.5px;color:#7b8d86;margin-top:4px;line-height:1.6}
+  .pnote b{color:#0f5a48}
+  .cpk-ok{color:#0f766e}.cpk-mid{color:#b45309}.cpk-bad{color:#b91c1c}
 
   main{padding:12px 12px 0}
   .hint{font-size:12px;color:var(--ink2);padding:2px 4px 10px}
@@ -555,7 +583,7 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
 #pmBar button{margin-left:auto;background:#ffffff1f;border:1px solid #ffffff55;color:#eafff7;border-radius:999px;padding:4px 13px;font-size:11.5px;cursor:pointer}
 #pmBar button:hover{background:#ffffff33}
 body.pmonly #pmBar{display:flex}
-body.pmonly > header .searchbox, body.pmonly > header .chips{display:none !important}
+body.pmonly #qcard{display:none !important}
 body.pmonly #seg, body.pmonly #hint, body.pmonly #list, body.pmonly #anl, body.pmonly #pca, body.pmonly #devlab,
 body.pmonly #prod, body.pmonly #specs, body.pmonly #prefixes, body.pmonly #pairs, body.pmonly #plan, body.pmonly #proc, body.pmonly #semi{display:none !important}
 body.pmonly #pm{display:block !important}
@@ -580,6 +608,7 @@ body.pmonly #pm{display:block !important}
     #seg.segC button i{font-size:16px}
   }
 </style>
+  <link rel="manifest" href="manifest.json">
 </head>
 <body class="gated">
 <noscript><style>body.gated > header, body.gated > .wrap { display: block !important; } #devGate { display: none !important; }</style></noscript>
@@ -602,12 +631,6 @@ body.pmonly #pm{display:block !important}
 
 <header>
       <div class="brandbar"><span class="brandWrap"><img class="brandLogo" data-logo-mark alt="广东贝特赛能源科技有限公司"><i class="brandShine" data-logo-mask></i></span></div>
-  <div class="searchbox">
-    <span class="ico">🔍</span>
-    <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="型号/容量/倍率/体系/尺寸，如 85112170、25000、LCO-13">
-    <button class="clr" id="clr" aria-label="清空">✕</button>
-  </div>
-  <div class="chips" id="chips"></div>
 </header>
 
 <div class="wrap">
@@ -623,6 +646,14 @@ body.pmonly #pm{display:block !important}
 
     <button data-v="anl"><i>⚠</i><span>异常关联</span></button>
     <button data-v="dev"><i>🧪</i><span>开发测试</span></button>
+  </div>
+  <div class="qcard" id="qcard">
+    <div class="searchbox">
+    <span class="ico">🔍</span>
+    <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="型号/容量/倍率/体系/尺寸，如 85112170、25000、LCO-13">
+    <button class="clr" id="clr" aria-label="清空">✕</button>
+  </div>
+    <div class="chips" id="chips"></div>
   </div>
   <div class="hint" id="hint"></div>
   <section id="list"></section>
@@ -810,7 +841,7 @@ body.pmonly #pm{display:block !important}
     <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
     <span><b>地址</b>惠州仲恺高新区潼湖镇中韩产业园石榴岭路101号地块1号厂房</span>
   </div>
-  <div class="footMeta">数据截至 <b>2026-12-16</b> · 型号库 <b>96</b> 个 · 异常记录 <b>2700</b> 条 · 排产 <b>2026-12</b> · 版本 <b>v1.13</b></div>
+  <div class="footMeta">数据截至 <b>2026-12-16</b> · 型号库 <b>96</b> 个 · 异常记录 <b>2700</b> 条 · 排产 <b>2026-12</b> · 版本 <b>v1.14</b></div>
   <div class="footCopy">© 2026 广东贝特赛能源科技有限公司　保留所有权利</div>
 </footer>
 </div>
@@ -885,6 +916,8 @@ function capHTML(d){
     const r = avg/cap0*100;
     if(r > 60 && r < 160) rate = '<span class="crate">实测/标称 '+r.toFixed(1)+'%</span>';
   }
+  /* 分容容量按 95%–108% 窗口统计，两端被截断，Cpk 会失真，这里不显示 */
+  const cpkCap = '';
   return '<div class="capbox">'
     + '<div class="chd"><span class="clab">分容容量实测</span>'
     + '<span class="ccv'+lvl+'">CV '+cv.toFixed(2)+'%</span></div>'
@@ -893,7 +926,7 @@ function capHTML(d){
     + '<div class="cbars">'+bars+'</div>'
     + '<div class="cft"><span>常态 P5–P95 '+fmtN(p5)+' – '+fmtN(p95)+'</span>'
     + '<span>极值 '+fmtN(mn)+' – '+fmtN(mx)+'</span></div>'
-    + (rate ? '<div class="cft2">'+rate+'</div>' : '')
+    + ((rate || cpkCap) ? '<div class="cft2">'+rate+cpkCap+'</div>' : '')
     + '<div class="cft3">'+(c[9] ? '只统计容量 95%–108% 标称的电池' : '只统计容量 ≥90% 标称的电池（历史口径）')
     + (c[9] ? ' · 柱状区间 '+fmtN(Math.round(c[9][0]))+' – '+fmtN(Math.round(c[9][1]))+' mAh 等分 16 档，超范围并入首末柱' : '')
     + (c[0] < 30 ? ' · 样本少（' + c[0] + ' 只）仅供参考' : '')
@@ -927,6 +960,7 @@ function erfHTML(m){
   if(thstd) std.push('厚'+thstd);
   if(wstd)  std.push('宽'+wstd);
   if(lstd)  std.push('液失'+lstd);
+  const cpuTh = cpkHtml(cpkVal(md, hsd, stdSpec(thstd)), '厚度');
   return '<div class="spec erf">'
     + '<div class="sh"><span>二封工序 实测</span><span class="tag">'+n+' 只 / '+b+' 批</span></div>'
     + '<div class="sgrid">'
@@ -942,6 +976,7 @@ function erfHTML(m){
     +   (d0 ? '<span>'+d0+(d1 && d1!==d0 ? ' ~ '+d1 : '')+'</span>' : '')
     +   '<span'+(ngb>okb?' class="bad"':'')+'>判定 OK '+okb+' / NG '+ngb+'</span>'
     +   (over>0 ? '<span class="bad">厚度超标 '+over+'/'+nt+' 只</span>' : '')
+    +   cpuTh
     + '</div>'
     + '</div>';
 }
@@ -987,6 +1022,7 @@ function ocvHTML(m){
   if(!o) return '';
   const n=o[0], h=o[1], hs=o[2], md=o[3], t=o[4], std=o[5], over=o[6], tot=o[7], b=o[8], d0=o[9], d1=o[10];
   const f = (v,d) => (v==null ? '—' : Number(v).toFixed(d));
+  const cpuO = cpkHtml(cpkVal(md, hs, stdSpec(std)), '厚度');
   return '<div class="spec ocv">'
     + '<div class="sh"><span>OCV 厚度 实测</span><span class="tag">'+n+' 只 / '+b+' 批</span></div>'
     + '<div class="sgrid">'
@@ -997,6 +1033,7 @@ function ocvHTML(m){
     +   (std ? '<span>标准 厚'+esc(std)+'</span>' : '')
     +   (d0 ? '<span>'+d0+(d1 && d1!==d0 ? ' ~ '+d1 : '')+'</span>' : '')
     +   (tot ? '<span'+(over>0?' class="bad"':'')+'>超标 '+over+'/'+tot+(over? ' ('+(over/tot*100).toFixed(1)+'%)':'')+'</span>' : '')
+    +   cpuO
     + '</div>'
     + '</div>';
 }
@@ -1007,6 +1044,7 @@ function injHTML(m){
   const n=e[0], mean=e[1], sd=e[2], pre=e[3], post=e[4], std=e[5],
         over=e[6], nchk=e[7], b=e[8], ok=e[9], ng=e[10], d0=e[11], d1=e[12];
   const f = (v, d) => (v==null ? '—' : v.toFixed(d));
+  const cpkInj = cpkHtml(cpkVal(mean, sd, stdSpec(std)), '注液量', stdSpec(std));
   let html = '<div class="spec inj">'
     + '<div class="sh"><span>注液工序 实测</span><span class="tag">'+n+' 只 / '+b+' 批</span></div>'
     + '<div class="sgrid">'
@@ -1019,10 +1057,37 @@ function injHTML(m){
     +   (over!=null ? '<span'+(over/nchk>0.05?' class="bad"':'')+'>超标准 '+over+'/'+nchk
            +'（'+(over/nchk*100).toFixed(1)+'%）</span>' : '')
     +   (ok+ng>0 ? '<span>判定 OK '+ok+' / NG '+ng+'</span>' : '')
+    +   cpkInj
     +   (d0 ? '<span>'+d0+(d1 && d1!==d0 ? ' ~ '+d1 : '')+'</span>' : '')
     + '</div>'
     + '</div>';
   return html;
+}
+
+/* ===== v1.14：规格解析与 Cpk 计算 ===== */
+function stdSpec(s){
+  if(s==null) return null;
+  const t = String(s).replace(/\s/g,'');
+  let m = /^(\d+(?:\.\d+)?)[±\+\-](\d+(?:\.\d+)?)$/.exec(t);
+  if(m){ const c=+m[1], d=+m[2]; return {lsl:c-d, usl:c+d, two:true}; }
+  m = /^[≤<]?(\d+(?:\.\d+)?)$/.exec(t);
+  if(m) return {usl:+m[1], two:false};
+  m = /^(\d+(?:\.\d+)?)[~\-](\d+(?:\.\d+)?)$/.exec(t);
+  if(m) return {lsl:+m[1], usl:+m[2], two:true};
+  return null;
+}
+function cpkVal(mean, sd, sp){
+  if(!sp || !sd || sd<=0 || mean==null || !isFinite(mean)) return null;
+  const up = (sp.usl!=null) ? (sp.usl-mean)/(3*sd) : Infinity;
+  const lo = (sp.lsl!=null) ? (mean-sp.lsl)/(3*sd) : Infinity;
+  const v = Math.min(up, lo);
+  return isFinite(v) ? v : null;
+}
+function cpkHtml(v, label, sp, note){
+  if(v==null) return '';
+  const cls = v>=1.33 ? 'cpk-ok' : (v>=1 ? 'cpk-mid' : 'cpk-bad');
+  const kind = (sp && sp.two) ? 'Cpk' : 'Cpu';
+  return '<span class="cpkTag '+cls+'">'+esc(label)+' '+kind+' '+v.toFixed(2)+(note?' · '+esc(note):'')+'</span>';
 }
 
 const elQ = document.getElementById('q');
@@ -1097,6 +1162,21 @@ function pBucket(p){
   for(var i=0;i<PBUCKETS.length;i++){ if(PBUCKETS[i][1].test(s)) return PBUCKETS[i][0]; }
   return '其他';
 }
+/* ===== v1.14：异常类别归并（把同义写法合并成一类做统计） ===== */
+function catNorm(c){
+  var s = String(c == null ? '' : c).trim();
+  if(!s || s === '/') return '（未填）';
+  /* 面密度偏轻族：偏轻 / 面密度偏轻 / 面密度轻 / 面密度偏低 / 双面·极片面密度偏轻 … */
+  if(/面密度/.test(s) && /轻|低/.test(s) && !/重|高/.test(s)) return '面密度偏轻';
+  if(s === '偏轻') return '面密度偏轻';
+  /* 面密度偏重族：偏重 / 面密度偏重 / 面密度偏高 / 双面·极片面密度偏重 … */
+  if(/面密度/.test(s) && /重|高/.test(s)) return '面密度偏重';
+  if(s === '偏重') return '面密度偏重';
+  /* 掉粉族：掉粉 / 掉粉漏箔 / 掉料 / 掉料漏箔 / 掉粉、漏箔 … */
+  if(/掉粉|掉料/.test(s)) return '掉粉/掉料';
+  return s;
+}
+
 var PCA_TDAY = Date.now();
 function pcaBuild(){
   PCA_ROWS = PCA.map(function(a){
@@ -1111,7 +1191,7 @@ function pcaBuild(){
   var open = (a[9]||'').indexOf('未关闭')>=0;
   var od = 0;
   if(open && t0){ od = Math.max(1, Math.round((PCA_TDAY - t0)/86400000)); }
-  return {dt:a[0], m:m, mu:m.toUpperCase(), bt:a[2], p:a[3], pb:pBucket(a[3]), c:a[4], x:a[5], r:a[6], t:a[7], gg:a[8], cl:a[9], dep:dep, eff:eff, who:who, od:od>30, odD:od, code:code, hay:hay, hay2:hay.replace(/\s+/g,''), kw:kw, kw2:kw.replace(/\s+/g,'')};
+  return {dt:a[0], m:m, mu:m.toUpperCase(), bt:a[2], p:a[3], pb:pBucket(a[3]), c:a[4], x:a[5], r:a[6], t:a[7], gg:a[8], cl:a[9], cn:catNorm(a[4]), dep:dep, eff:eff, who:who, od:od>30, odD:od, code:code, hay:hay, hay2:hay.replace(/\s+/g,''), kw:kw, kw2:kw.replace(/\s+/g,'')};
 });
   PCA_CNT = {};
 PCA_ROWS.forEach(function(r){ if(r.code) PCA_CNT[r.code] = (PCA_CNT[r.code]||0)+1; });
@@ -1272,6 +1352,76 @@ function pcaListHTML(rows){
   return out;
 }
 
+/* ===== v1.14：异常柏拉图（帕累托图） ===== */
+let pcaPK = 'pb';
+
+function paretoData(rows, key){
+  var m = new Map();
+  rows.forEach(function(r){
+    var k = key === 'pb' ? (r.pb || '（未填）')
+          : key === 'c'  ? (r.cn || '（未填）')
+          : (r.dep || '（未填）');
+    m.set(k, (m.get(k) || 0) + 1);
+  });
+  return Array.from(m.entries()).sort(function(a,b){
+    return b[1] - a[1] || String(a[0]).localeCompare(String(b[0]));
+  });
+}
+function paretoSlice(arr, maxN){
+  if(arr.length <= maxN) return arr.slice();
+  var rest = arr.slice(maxN).reduce(function(s,x){ return s + x[1]; }, 0);
+  var out = arr.slice(0, maxN);
+  out.push(['其他 ' + (arr.length - maxN) + ' 项', rest]);
+  return out;
+}
+
+function paretoSvg(arr){
+  if(!arr || !arr.length) return '<div class="pcnone" style="padding:8px">—</div>';
+  var total = arr.reduce(function(s,x){ return s + x[1]; }, 0) || 1;
+  var W = 640, H = 252, L = 10, R = 36, T = 22, B = 76;
+  var iw = W - L - R, ih = H - T - B, n = arr.length;
+  var bw = iw / n, bar = Math.max(7, bw * 0.56);
+  var mx = Math.max.apply(null, arr.map(function(x){ return x[1]; })) || 1;
+  var acc = 0, bars = '', labels = '', dots = '', vet = [], ctext = '', head = '';
+  arr.forEach(function(x, i){
+    var h = Math.max(1, Math.round(x[1] / mx * ih));
+    var cx = L + bw * i + bw / 2;
+    var col = i < 3 ? '#0f766e' : (i < 6 ? '#38a99a' : '#a6d3cb');
+    bars += '<rect x="' + (cx - bar/2).toFixed(1) + '" y="' + (T + ih - h).toFixed(1)
+          + '" width="' + bar.toFixed(1) + '" height="' + h + '" rx="2" fill="' + col + '"></rect>'
+          + '<text x="' + cx.toFixed(1) + '" y="' + (T + ih - h - 3).toFixed(1)
+          + '" text-anchor="middle" font-size="9" fill="#5b6b68">' + x[1] + '</text>';
+    acc += x[1];
+    var cp = acc / total * 100;
+    var py = T + ih - cp / 100 * ih;
+    vet.push([cx, py]);
+    if(i < 5){
+      ctext += '<text x="' + cx.toFixed(1) + '" y="' + (py - 5).toFixed(1)
+            + '" text-anchor="middle" font-size="8.5" fill="#b02a1c" stroke="#fff" stroke-width="2.6" paint-order="stroke">' + cp.toFixed(0) + '%</text>';
+    }
+    var nm = String(x[0]);
+    if(nm.length > 7) nm = nm.slice(0, 7);
+    labels += '<text x="' + cx.toFixed(1) + '" y="' + (T + ih + 13).toFixed(1)
+           + '" font-size="9" fill="#6b7f78" text-anchor="start" transform="rotate(32 ' + cx.toFixed(1) + ' ' + (T + ih + 13).toFixed(1) + ')">' + nm + '</text>';
+  });
+  var line = vet.map(function(p, i){ return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' ');
+  dots = vet.map(function(p){ return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.2" fill="#b02a1c"></circle>'; }).join('');
+  var grid = [0, 0.2, 0.4, 0.6, 0.8, 1].map(function(g){
+    var y = T + ih - g * ih;
+    return '<line x1="' + L + '" y1="' + y.toFixed(1) + '" x2="' + (L + iw) + '" y2="' + y.toFixed(1) + '" stroke="#eef3f1"></line>'
+         + '<text x="' + (L + iw + 4) + '" y="' + (y + 3).toFixed(1) + '" font-size="8" fill="#9aaba5">' + Math.round(g * 100) + '%</text>';
+  }).join('');
+  var y80 = T + ih - 0.8 * ih;
+  return '<div class="pareto"><svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet">'
+    + grid
+    + '<line x1="' + L + '" y1="' + y80.toFixed(1) + '" x2="' + (L + iw) + '" y2="' + y80.toFixed(1) + '" stroke="#c0392b" stroke-dasharray="4 3"></line>'
+    + '<text x="' + (L + 1) + '" y="' + (y80 - 3).toFixed(1) + '" font-size="8" fill="#c0392b">80%</text>'
+    + bars
+    + '<path d="' + line + '" fill="none" stroke="#b02a1c" stroke-width="1.4"></path>'
+    + dots + ctext + labels
+    + '</svg></div>';
+}
+
 function renderPca(){
   var sum = document.getElementById('pcsum'), list = document.getElementById('pclist');
   if(!sum || !list) return;
@@ -1311,10 +1461,29 @@ function renderPca(){
     + '<div style="font-size:10.5px;color:#8a9c95;margin-top:7px;line-height:1.6">合计 <b style="color:#0f5a48">'+sumT+'</b> 条 · 未关闭 <b style="color:#b02a1c">'+sumO+'</b> 条'
     + (sumT?(' · 未关闭占比 '+Math.round(sumO/sumT*100)+'%'):'') + '</div></div>';
 
-  var topP = pcaTop(all, 'pb', 6), topC = pcaTop(rows, 'c', 6);
+  var topP = pcaTop(all, 'pb', 6), topC = pcaTop(rows, 'cn', 6);
   var mxP = topP.length?topP[0][1]:1, mxC = topC.length?topC[0][1]:1;
   var boxP = '<div class="pcbox"><div class="pcbt">工序分布 TOP6</div>'+(topP.length?pcaBars(topP,mxP):'<div class="pcnone" style="padding:8px">—</div>')+'</div>';
   var boxC = '<div class="pcbox"><div class="pcbt">异常类别 TOP6</div>'+(topC.length?pcaBars(topC,mxC):'<div class="pcnone" style="padding:8px">—</div>')+'</div>';
+
+  var pkMap = {pb:'工序', c:'异常类别', dep:'部门'};
+  var pAll = paretoData(rows, pcaPK);
+  var pArr = pAll.slice(0, 10);
+  var pTotal = pAll.reduce(function(s,x){ return s + x[1]; }, 0) || 1;
+  var pAcc = 0, p80 = pAll.length, p80pct = 100;
+  for(var pi=0; pi<pAll.length; pi++){
+    pAcc += pAll[pi][1];
+    if(pAcc / pTotal >= 0.8){ p80 = pi + 1; p80pct = Math.round(pAcc / pTotal * 100); break; }
+  }
+  var boxPa = '<div class="pcbox" style="grid-column:1/-1">'
+    + '<div class="pcbt">柏拉图 · 按' + pkMap[pcaPK] + '（' + rows.length + ' 条）'
+    + '<s style="font-weight:400;color:#9aaba5;text-decoration:none">前 10 项 · 柱=条数 · 折线=累计占比</s></div>'
+    + '<div class="ptk">'
+    + ['pb','c','dep'].map(function(k){ return '<button type="button" data-ptk="' + k + '"' + (pcaPK === k ? ' class="on"' : '') + '>' + pkMap[k] + '</button>'; }).join('')
+    + '</div>'
+    + (rows.length ? paretoSvg(pArr) : '<div class="pcnone" style="padding:8px">当前筛选下没有记录</div>')
+    + '<div class="pnote">' + (pAll.length ? ('共 <b>' + pAll.length + '</b> 个' + pkMap[pcaPK] + '；前 10 项合计 <b>' + pArr.reduce(function(s,x){return s+x[1];},0) + '</b> 条，占全量 <b>' + Math.round(pArr.reduce(function(s,x){return s+x[1];},0) / pTotal * 100) + '%</b>') : '—') + '</div>'
+    + '</div>';
 
   var chips = '';
   if(!q){
@@ -1323,7 +1492,7 @@ function renderPca(){
       + topM.map(function(e){ return '<span class="pchip" data-q="'+esc(e[0])+'">'+esc(e[0])+' <b>'+e[1]+'</b></span>'; }).join('')
       + '</div></div>';
   }
-  sum.innerHTML = head + boxM + boxP + boxC + chips;
+  sum.innerHTML = head + boxM + boxPa + boxC + chips;
   var kwNow = (document.getElementById('pkw') || {value:''}).value || '';
   var active = !!q || !!kwNow.trim() || pcaProc.size > 0 || pcaDep.size > 0 || pcaStat !== 'all';
   var exb = document.getElementById('pcexport');
@@ -1336,6 +1505,12 @@ function renderPca(){
 }
 
 document.getElementById('pq').addEventListener('input', function(){ pcaShown = 60; renderPca(); });
+document.getElementById('pcsum').addEventListener('click', function(e){
+  var b = e.target.closest('[data-ptk]');
+  if(!b) return;
+  pcaPK = b.getAttribute('data-ptk');
+  renderPca();
+});
 Array.prototype.forEach.call(document.querySelectorAll('#pcf button'), function(b){
   b.addEventListener('click', function(){
     pcaStat = b.dataset.pf;
@@ -1373,6 +1548,8 @@ document.getElementById('pca').addEventListener('click', function(e){
     if(v === '__all'){ pcaProc.clear(); }
     else if(pcaProc.has(v)){ pcaProc.delete(v); }
     else { pcaProc.add(v); }
+    /* 选中具体工序 → 柏拉图默认按「异常类别」看；工序全清 → 回到「工序」 */
+    pcaPK = pcaProc.size ? 'c' : 'pb';
     pcaShown = 60; renderPca();
     var hit = document.querySelector('#pcproc .pchip[data-p="'+v.replace(/"/g,'')+'"]');
     if(hit){
@@ -2958,6 +3135,10 @@ function render(){
   const isPca = isAnl && anlMode === 'pca';
   const isDev = isAnl && anlMode === 'devlab';
   elList.hidden = isPairs || isSpec || isPlan || isProc || isPm || isSemi || isPca || isDev || isDevTab;
+  const elQcard = document.getElementById('qcard');
+  if(elQcard) elQcard.hidden = !(view === 'models' || view === 'spec' || view === 'pairs');
+  const elChips = document.getElementById('chips');
+  if(elChips) elChips.style.display = (view === 'pairs') ? 'none' : '';
   elPairs.hidden = !isPairs;
   elSpecs.hidden = !isSpec;
   const elProd = document.getElementById('prod');
@@ -3150,6 +3331,127 @@ elTop.addEventListener('click', ()=>window.scrollTo({top:0, behavior:'smooth'}))
 
 const elCnt = document.getElementById('cnt');
 if(elCnt) elCnt.textContent = DATA.length;
+/* ===== v1.14：深链接、复制链接、导出 CSV、最近查看、PWA ===== */
+const QUERY = new URLSearchParams(location.search);
+const elQt = document.getElementById('qtools');
+
+function syncURL(){
+  try{
+    const p = new URLSearchParams();
+    if(view && view !== 'models') p.set('view', view);
+    const q = elQ.value.trim();
+    if(q) p.set('q', q);
+    if(typeof filter !== 'undefined' && filter && filter !== 'all') p.set('f', filter);
+    if(view === 'anl' && anlMode) p.set('a', anlMode);
+    if(view === 'prod' && prodMode) p.set('p', prodMode);
+    const s = p.toString();
+    history.replaceState(null, '', location.pathname + (s ? '?' + s : ''));
+  }catch(e){}
+}
+
+function exportCsv(){
+  const rows = filteredData();
+  if(!rows.length){ toast('当前没有可导出的结果'); return; }
+  const cell = v => '"' + String(v==null ? '' : v).replace(/"/g, '""') + '"';
+  const head = ['型号','体系','正极体系','负极体系','铝箔规格','铜箔规格','标称容量mAh','倍率',
+    '分容颗数','均值mAh','σ','CV%','P5','P95','最小','最大','批次数','首次','最近'];
+  const lines = [head.map(cell).join(',')];
+  rows.forEach(d=>{
+    const c = capOf(d.m);
+    lines.push([
+      d.m, d.t === 'na' ? '钠离子' : '锂离子', d.p || '', d.n || '', d.al || '', d.cu || '',
+      String(d.cap || '').replace(/[^\d.]/g, ''), d.rate || '',
+      c ? c[0] : '', c ? Math.round(c[1]) : '', c ? c[2] : '', c ? c[3] : '',
+      c ? c[4] : '', c ? c[5] : '', c ? c[6] : '', c ? c[7] : '',
+      d.cnt || '', d.first || '', d.mon || ''
+    ].map(cell).join(','));
+  });
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  const t = new Date(), pad = x => String(x).padStart(2, '0');
+  a.href = URL.createObjectURL(blob);
+  a.download = '贝特赛型号-' + t.getFullYear() + pad(t.getMonth()+1) + pad(t.getDate())
+             + '-' + pad(t.getHours()) + pad(t.getMinutes()) + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  toast('已导出 ' + rows.length + ' 个型号');
+}
+
+const RKEY = 'btcs_recent_v1';
+function recentGet(){ try{ return JSON.parse(localStorage.getItem(RKEY) || '[]'); }catch(e){ return []; } }
+function recentPush(m){
+  try{
+    const a = recentGet().filter(x => x !== m);
+    a.unshift(m);
+    localStorage.setItem(RKEY, JSON.stringify(a.slice(0, 6)));
+  }catch(e){}
+}
+function renderRecent(){
+  const list = recentGet();
+  const show = (view === 'models') && !elQ.value.trim() && list.length >= 2;
+  let el = document.getElementById('recentbar');
+  if(!show){ if(el) el.remove(); return; }
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'recentbar'; el.className = 'recentbar';
+    elList.parentNode.insertBefore(el, elList);
+  }
+  el.innerHTML = '<span>最近查看</span>' + list.map(m =>
+    '<button type="button" data-rc="' + esc(m) + '">' + esc(String(m).replace(/\(.*$/, '')) + '</button>').join('');
+}
+
+const renderBase = render;
+render = function(){
+  renderBase();
+  syncURL();
+  if(elQt) elQt.hidden = (view !== 'models');
+  renderRecent();
+};
+
+if(elQt){
+  elQt.addEventListener('click', e=>{
+    if(e.target.closest('#urlCopy')){
+      syncURL();
+      copyText(location.href);
+    } else if(e.target.closest('#csvExp')){
+      exportCsv();
+    }
+  });
+}
+
+document.addEventListener('click', e=>{
+  const rc = e.target.closest('[data-rc]');
+  if(rc){ elQ.value = rc.getAttribute('data-rc'); render(); window.scrollTo({top:0, behavior:'smooth'}); return; }
+  const c = e.target.closest('article.card');
+  if(c && c.dataset.m) recentPush(c.dataset.m);
+});
+
+/* 从链接恢复视图 */
+(function restoreFromURL(){
+  const q = QUERY.get('q'), f = QUERY.get('f'), a = QUERY.get('a'), p = QUERY.get('p'), v = QUERY.get('view');
+  const VIEWS = ['models','spec','pairs','prod','pm','semi','anl','dev'];
+  if(q) elQ.value = q;
+  if(f && typeof filter !== 'undefined') filter = f;
+  if(a && (a === 'pca' || a === 'devlab')) anlMode = a;
+  if(p && (p === 'plan' || p === 'proc')) prodMode = p;
+  if(v && VIEWS.indexOf(v) >= 0) view = v;
+  Array.prototype.forEach.call(elSeg.querySelectorAll('button[data-v]'), b=>{
+    b.classList.toggle('on', b.dataset.v === view);
+  });
+  const elA = document.getElementById('anseg');
+  if(elA) Array.prototype.forEach.call(elA.querySelectorAll('button[data-a]'), b=>{
+    b.classList.toggle('on', b.dataset.a === anlMode);
+  });
+  const elP = document.getElementById('prodseg');
+  if(elP) Array.prototype.forEach.call(elP.querySelectorAll('button[data-b]'), b=>{
+    b.classList.toggle('on', b.dataset.b === prodMode);
+  });
+})();
+
+if(location.protocol === 'https:' && 'serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
 renderChips();
 render();
 
