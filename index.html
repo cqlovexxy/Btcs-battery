@@ -559,6 +559,26 @@ body.pmonly > header .searchbox, body.pmonly > header .chips{display:none !impor
 body.pmonly #seg, body.pmonly #hint, body.pmonly #list, body.pmonly #anl, body.pmonly #pca, body.pmonly #devlab,
 body.pmonly #prod, body.pmonly #specs, body.pmonly #prefixes, body.pmonly #pairs, body.pmonly #plan, body.pmonly #proc, body.pmonly #semi{display:none !important}
 body.pmonly #pm{display:block !important}
+
+  /* ===== 顶部导航 C 版：浅绿托盘 + 图标 ===== */
+  #seg.segC{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;background:#eef4f2;
+    border-radius:14px;padding:8px;margin:0 0 12px}
+  #seg.segC button{position:relative;border:none;background:transparent;border-radius:11px;
+    padding:10px 2px 9px;font-size:12.5px;font-weight:600;color:#5a6b67;font-family:inherit;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+    white-space:nowrap;cursor:pointer;transition:background .18s,box-shadow .18s}
+  #seg.segC button i{font-style:normal;font-size:17px;line-height:1;opacity:.7}
+  #seg.segC button span{font-size:12.5px}
+  #seg.segC button.on{background:#fff;color:var(--brand);box-shadow:0 2px 8px rgba(16,32,29,.10)}
+  #seg.segC button.on i{opacity:1}
+  #seg.segC button.on::after{content:"";position:absolute;left:50%;bottom:2px;width:16px;height:2.5px;
+    border-radius:2px;background:var(--brand2);transform:translateX(-50%)}
+  #seg.segC button.wide{grid-column:span 2}
+  @media (max-width:430px){
+    #seg.segC button{padding:9px 1px 8px}
+    #seg.segC button span{font-size:12px}
+    #seg.segC button i{font-size:16px}
+  }
 </style>
 </head>
 <body class="gated">
@@ -593,15 +613,15 @@ body.pmonly #pm{display:block !important}
 <div class="wrap">
 <main>
   <div class="pmTop" id="pmBar" hidden><b>喷码专用视图</b><span>只显示喷码生成，型号库 / 异常 / 工艺等模块已隐藏</span><button type="button" id="pmExit">退出</button></div>
-  <div class="seg eight nine" id="seg">
-    <button data-v="models" class="on"><span>按型号查</span></button>
-    <button data-v="spec"><span>尺寸实测</span></button>
-    <button data-v="pairs"><span>体系搭配</span></button>
-    <button data-v="prod"><span>生产模块</span></button>
-    <button data-v="pm"><span>喷码生成</span></button>
-    <button data-v="semi"><span>半固态体系</span></button>
+  <div class="seg eight nine segC" id="seg">
+    <button data-v="models" class="on"><i>🔍</i><span>按型号查</span></button>
+    <button data-v="spec"><i>📏</i><span>尺寸实测</span></button>
+    <button data-v="pairs"><i>🧪</i><span>体系搭配</span></button>
+    <button data-v="prod"><i>🏭</i><span>生产模块</span></button>
+    <button data-v="pm"><i>🖨</i><span>喷码生成</span></button>
+    <button data-v="semi"><i>🧊</i><span>半固态体系</span></button>
 
-    <button data-v="anl"><span>异常关联</span></button>
+    <button data-v="anl" class="wide"><i>⚠</i><span>异常关联</span></button>
   </div>
   <div class="hint" id="hint"></div>
   <section id="list"></section>
