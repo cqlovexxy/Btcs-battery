@@ -621,7 +621,8 @@ body.pmonly #pm{display:block !important}
     <button data-v="pm"><i>🖨</i><span>喷码生成</span></button>
     <button data-v="semi"><i>🧊</i><span>半固态体系</span></button>
 
-    <button data-v="anl" class="wide"><i>⚠</i><span>异常关联</span></button>
+    <button data-v="anl"><i>⚠</i><span>异常关联</span></button>
+    <button data-v="dev"><i>🧪</i><span>开发测试</span></button>
   </div>
   <div class="hint" id="hint"></div>
   <section id="list"></section>
@@ -629,7 +630,7 @@ body.pmonly #pm{display:block !important}
   <section id="anl" hidden>
     <div class="seg sub two" id="anseg">
       <button data-a="pca" class="on"><span>异常分析</span></button>
-      <button data-a="devlab"><span>开发测试</span></button>
+      <button data-a="devlab"><span>异常处理</span></button>
     </div>
   <section id="pca" hidden>
     <div class="pcbar">
@@ -812,7 +813,7 @@ body.pmonly #pm{display:block !important}
     <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
     <span><b>地址</b>惠州仲恺高新区潼湖镇中韩产业园石榴岭路101号地块1号厂房</span>
   </div>
-  <div class="footMeta">数据截至 <b>2026-12-16</b> · 型号库 <b>96</b> 个 · 异常记录 <b>2700</b> 条 · 排产 <b>2026-12</b> · 版本 <b>v1.9</b></div>
+  <div class="footMeta">数据截至 <b>2026-12-16</b> · 型号库 <b>96</b> 个 · 异常记录 <b>2700</b> 条 · 排产 <b>2026-12</b> · 版本 <b>v1.10</b></div>
   <div class="footCopy">© 2026 广东贝特赛能源科技有限公司　保留所有权利</div>
 </footer>
 </div>
@@ -1413,9 +1414,13 @@ document.addEventListener('click', function(e){
 
 
 /* ===== 开发测试：历史异常智能推荐（实验功能） ===== */
+/* ===== 临时开关（2026-12-16）：true = 关闭全部密码 / 设备授权；改回 false 即恢复 ===== */
+const SEC_OFF = true;
+
 const DLPWD = '123';
 let dlUnlocked = false, dlIdx = null;
 try{ dlUnlocked = sessionStorage.getItem('btcDevlab') === '1'; }catch(e){}
+if(SEC_OFF) dlUnlocked = true;
 
 function dlApplyLock(){
   const lock = document.getElementById('dlLock'), body = document.getElementById('dlBody');
@@ -2674,15 +2679,18 @@ function devFp(){
 
 function devApproved(){
   const code = devFp();
+  if (SEC_OFF) return {code: code, ok: true, how: '已关闭'};
   if (DEV_OK.indexOf(code) >= 0) return {code: code, ok: true, how: '白名单'};
   let local = '';
   try { local = localStorage.getItem('btcDev') || ''; } catch(e){}
   return {code: code, ok: local === code, how: '本机'};
 }
 function pwdPassed(){
+  if (SEC_OFF) return true;
   try { return sessionStorage.getItem('btcPwd') === '1'; } catch(e){ return false; }
 }
 function procUnlocked(){
+  if (SEC_OFF) return true;
   if (!pwdPassed()) return false;
   try { return sessionStorage.getItem('btcProc') === '1' && devApproved().ok; } catch(e){ return false; }
 }
@@ -2849,13 +2857,13 @@ function pmExit(){
   if(i) i.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); pmTry(); } });
   if(x) x.addEventListener('click', pmExit);
   pmLockUI();
-  try{ if(/[?&]pm=1/.test(location.search) && !pmOn()) pmGateShow(true); }catch(e){}
+  try{ if(!SEC_OFF && /[?&]pm=1/.test(location.search) && !pmOn()) pmGateShow(true); }catch(e){}
 })();
 
 /* ===== 页面级设备门禁：首次打开整站需设备授权 ===== */
 function devGateRender(){
   const gate = document.getElementById('devGate');
-  const ok = devApproved().ok || pmOn();
+  const ok = SEC_OFF || devApproved().ok || pmOn();
   if(document.body) document.body.classList.toggle('gated', !ok);
   if(!gate) return;
   gate.hidden = ok;
@@ -2951,8 +2959,9 @@ function render(){
   const isSemi = view === 'semi';
 
   const isAnl = view === 'anl';
+  const isDevTab = view === 'dev';
   const isPca = isAnl && anlMode === 'pca';
-  const isDev = isAnl && anlMode === 'devlab';
+  const isDev = isDevTab || (isAnl && anlMode === 'devlab');
   elList.hidden = isPairs || isSpec || isPlan || isProc || isPm || isSemi || isPca || isDev;
   elPairs.hidden = !isPairs;
   elSpecs.hidden = !isSpec;
@@ -2970,7 +2979,9 @@ function render(){
 
   if(elPca) elPca.hidden = !isPca;
   const elAnl = document.getElementById('anl');
-  if(elAnl) elAnl.hidden = !isAnl;
+  if(elAnl) elAnl.hidden = !(isAnl || isDevTab);
+  const elAnSegBar = document.getElementById('anseg');
+  if(elAnSegBar) elAnSegBar.style.display = isDevTab ? 'none' : '';
   if(elRules) elRules.hidden = isPm || isSemi || isAnl;
   const elDev = document.getElementById('devlab');
   if(elDev) elDev.hidden = !isDev;
