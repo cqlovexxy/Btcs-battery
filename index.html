@@ -6,7 +6,16 @@
 <meta name="theme-color" content="#0e3b36">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="贝特赛科技">
-<title>贝特赛科技有限公司</title>
+<title>贝特赛型号体系速查</title>
+<meta name="description" content="广东贝特赛能源科技 · 电芯型号体系速查、尺寸实测、体系搭配、生产计划、工艺文件与异常关联（内部工具）">
+<meta name="author" content="广东贝特赛能源科技有限公司">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e3b36'/%3E%3Ctext x='32' y='45' font-family='Arial' font-size='36' font-weight='bold' fill='%23ffffff' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e3b36'/%3E%3Ctext x='32' y='45' font-family='Arial' font-size='36' font-weight='bold' fill='%23ffffff' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="贝特赛型号体系速查">
+<meta property="og:title" content="贝特赛型号体系速查">
+<meta property="og:description" content="96 个电芯型号 · 2700 条现场异常关联 · 内部工艺速查工具">
+<meta name="twitter:card" content="summary">
 <style>
   :root{
     --bg:#f4f6f5; --card:#ffffff; --ink:#16211f; --ink2:#5b6b68; --line:#e2e8e6;
@@ -107,6 +116,8 @@
 .footAddr b{font-weight:600;color:#84928e;margin-right:1px}
 @media (max-width:430px){.footAddr{font-size:10.5px;padding:0 8px}}
 .footCopy{margin-top:12px;font-size:11px;color:#9aa5a2;letter-spacing:.02em}
+.footMeta{margin-top:10px;font-size:10.5px;color:#9aa5a2;letter-spacing:.02em}
+.footMeta b{color:#5b6b68;font-weight:700}
   @media (max-width:430px){
     footer.siteFoot{padding:20px 12px 24px}
     footer .footLogo{height:28px}
@@ -546,7 +557,7 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
 body.pmonly #pmBar{display:flex}
 body.pmonly > header .searchbox, body.pmonly > header .chips{display:none !important}
 body.pmonly #seg, body.pmonly #hint, body.pmonly #list, body.pmonly #anl, body.pmonly #pca, body.pmonly #devlab,
-body.pmonly #specs, body.pmonly #prefixes, body.pmonly #pairs, body.pmonly #plan, body.pmonly #proc, body.pmonly #semi{display:none !important}
+body.pmonly #prod, body.pmonly #specs, body.pmonly #prefixes, body.pmonly #pairs, body.pmonly #plan, body.pmonly #proc, body.pmonly #semi{display:none !important}
 body.pmonly #pm{display:block !important}
 </style>
 </head>
@@ -586,8 +597,7 @@ body.pmonly #pm{display:block !important}
     <button data-v="models" class="on"><span>按型号查</span></button>
     <button data-v="spec"><span>尺寸实测</span></button>
     <button data-v="pairs"><span>体系搭配</span></button>
-    <button data-v="plan"><span>生产计划</span></button>
-    <button data-v="proc"><span>工艺文件</span></button>
+    <button data-v="prod"><span>生产</span></button>
     <button data-v="pm"><span>喷码生成</span></button>
     <button data-v="semi"><span>半固态体系</span></button>
 
@@ -654,6 +664,11 @@ body.pmonly #pm{display:block !important}
     <div id="prefixes" hidden></div>
   </section>
 
+  <section id="prod" hidden>
+    <div class="seg sub two" id="prodseg">
+      <button data-b="plan" class="on"><span>生产计划</span></button>
+      <button data-b="proc"><span>工艺文件</span></button>
+    </div>
   <section id="plan" hidden>
     <div class="psum"><div class="pcard"><div class="pt">12 月 自动</div><div class="pv">340,000<span> PCS</span></div><div class="ps">18 批次 · 2,072,000 Ah</div><div class="pu">2026-12-09 A1版</div></div><div class="pcard"><div class="pt">12 月 半自动</div><div class="pv">571,000<span> PCS</span></div><div class="ps">61 批次 · 9,480,700 Ah</div><div class="pu">2026-12-10 A3版</div></div><div class="pcard"><div class="pt">12 月 叠片</div><div class="pv">13,500<span> PCS</span></div><div class="ps">3 批次 · 258,000 Ah</div><div class="pu">2026-11-27 A0版</div></div><div class="pcard"><div class="pt">6楼</div><div class="pv">292,800<span> PCS</span></div><div class="ps">29 批次 · 1,612,050 Ah</div><div class="pu">2026-12-10 A3版</div></div></div>
     <div class="hint" style="margin:12px 0 8px">
@@ -706,6 +721,7 @@ body.pmonly #pm{display:block !important}
       <div class="procResvT">预留位 · 后续继续加</div>
       <div class="procResvD">新增一份工艺文件：在页面脚本的 <b>DOCS</b> 里加一条记录（编号 / 名称 / 版本 / PDF 路径 / 参数分组），在 <b>STD</b> 里加一行尺寸；卡片、速查表、检索会自动跟着更新，版式不用再调。</div>
     </div>
+  </section>
   </section>
   <details class="rules" id="rules">
     <summary><span>型号前缀规律速查</span> <span class="arw">▶</span></summary>
@@ -776,6 +792,7 @@ body.pmonly #pm{display:block !important}
     <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
     <span><b>地址</b>惠州仲恺高新区潼湖镇中韩产业园石榴岭路101号地块1号厂房</span>
   </div>
+  <div class="footMeta">数据截至 <b>2026-12-16</b> · 型号库 <b>96</b> 个 · 异常记录 <b>2700</b> 条 · 排产 <b>2026-12</b> · 版本 <b>v1.7</b></div>
   <div class="footCopy">© 2026 广东贝特赛能源科技有限公司　保留所有权利</div>
 </footer>
 </div>
@@ -1337,7 +1354,10 @@ document.addEventListener('click', function(e){
   pcaProc.clear(); pcaDep.clear(); pcaStat = 'all';
   var kwe = document.getElementById('pkw'); if(kwe) kwe.value = '';
   Array.prototype.forEach.call(document.querySelectorAll('#pcf button'), function(x){ x.classList.toggle('on', x.dataset.pf === 'all'); });
-  setView('pca');
+  anlMode = 'pca';
+  var anseg0 = document.getElementById('anseg');
+  if(anseg0){ Array.prototype.forEach.call(anseg0.querySelectorAll('button'), function(x){ x.classList.toggle('on', x.dataset.a === 'pca'); }); }
+  setView('anl');
   var pq = document.getElementById('pq');
   if(pq){ pq.value = b.getAttribute('data-code'); }
   pcaShown = 60;
@@ -2870,6 +2890,7 @@ function renderPrefix(rows){
 }
 
 let anlMode = 'pca';
+let prodMode = 'plan';
 
 function render(){
   const q = elQ.value.trim();
@@ -2877,8 +2898,9 @@ function render(){
   const rows = filteredData();
   const isPairs = view === 'pairs';
   const isSpec = view === 'spec';
-  const isPlan = view === 'plan';
-  const isProc = view === 'proc';
+  const isProd = view === 'prod';
+  const isPlan = isProd && prodMode === 'plan';
+  const isProc = isProd && prodMode === 'proc';
   const isPm = view === 'pm';
   const isSemi = view === 'semi';
 
@@ -2888,6 +2910,8 @@ function render(){
   elList.hidden = isPairs || isSpec || isPlan || isProc || isPm || isSemi || isPca || isDev;
   elPairs.hidden = !isPairs;
   elSpecs.hidden = !isSpec;
+  const elProd = document.getElementById('prod');
+  if(elProd) elProd.hidden = !isProd;
   if(elPlan) elPlan.hidden = !isPlan;
   const elProc = document.getElementById('proc');
   if(elProc) elProc.hidden = !isProc;
@@ -3005,6 +3029,19 @@ if(elAnSeg){
     anlMode = b.dataset.a;
     Array.prototype.forEach.call(elAnSeg.querySelectorAll('button'), x=>{
       x.classList.toggle('on', x.dataset.a === anlMode);
+    });
+    render();
+  });
+}
+
+const elProdSeg = document.getElementById('prodseg');
+if(elProdSeg){
+  elProdSeg.addEventListener('click', e=>{
+    const b = e.target.closest('button[data-b]');
+    if(!b) return;
+    prodMode = b.dataset.b;
+    Array.prototype.forEach.call(elProdSeg.querySelectorAll('button'), x=>{
+      x.classList.toggle('on', x.dataset.b === prodMode);
     });
     render();
   });
