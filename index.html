@@ -74,6 +74,29 @@
   .ptk button.on{background:var(--brand2);border-color:var(--brand2);color:#04302b;font-weight:600}
   .pnote{font-size:10.5px;color:#7b8d86;margin-top:4px;line-height:1.6}
   .pnote b{color:#0f5a48}
+  /* 建议重点改善 */
+  .imp{display:flex;flex-direction:column;gap:6px;margin-top:2px}
+  .impi{display:flex;gap:8px;align-items:flex-start;background:#f6faf8;border:1px solid #e2ede9;border-radius:10px;padding:7px 9px}
+  .impi>i{flex:0 0 17px;height:17px;border-radius:50%;background:linear-gradient(135deg,#0f5a48,#17a081);color:#fff;
+    font-size:10.5px;font-style:normal;display:flex;align-items:center;justify-content:center;margin-top:1px}
+  .impb{min-width:0}
+  .imph{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
+  .imph b{font-size:12.5px;color:#0e3b36}
+  .imph em{font-style:normal;font-size:10.5px;color:#7b8d86}
+  .impu{font-size:11px;color:#2b6159;line-height:1.55;margin-top:2px}
+  .impf{font-size:10.5px;color:#7b8d86;line-height:1.65}
+  .impf b{color:#0f5a48}
+  /* ===== 页面两侧底色 + 头部齐平色带（B1） ===== */
+  html,body{background:#f2f5f4}
+  body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:
+      linear-gradient(90deg, rgba(15,90,72,.22) 0, rgba(15,90,72,.10) 6%, rgba(15,90,72,.03) 12%, rgba(242,245,244,0) 20%),
+      linear-gradient(270deg, rgba(15,90,72,.22) 0, rgba(15,90,72,.10) 6%, rgba(15,90,72,.03) 12%, rgba(242,245,244,0) 20%),
+      linear-gradient(180deg, rgba(4,180,156,.10) 0, rgba(242,245,244,0) 46%)}
+  .wrap{position:relative;z-index:1}
+  header{border-radius:0;box-shadow:0 1px 0 rgba(255,255,255,.14), 0 6px 20px rgba(14,59,54,.20)}
+  header::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;
+    background:linear-gradient(90deg, rgba(4,180,156,0), rgba(4,180,156,.55), rgba(4,180,156,0))}
   .cpk-ok{color:#0f766e}.cpk-mid{color:#b45309}.cpk-bad{color:#b91c1c}
 
   main{padding:12px 12px 0}
@@ -370,6 +393,7 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
   .devgate .lockErr { min-height: 18px; font-size: 12px; color: #c0392b; margin-top: 9px; }
 
   /* ===== 公司 LOGO ===== */
+  header{border-radius:0 !important}
   .brandbar{display:flex;align-items:center;justify-content:center;
     width:100%;margin:2px auto 12px;padding:0 6px}
   .brandWrap{position:relative;display:inline-block;line-height:0;
@@ -1422,6 +1446,69 @@ function paretoSvg(arr){
     + '</svg></div>';
 }
 
+/* ===== 建议重点改善（按当前筛选 + 柏拉图 80% 累计自动生成） ===== */
+var IMP_TIP = {
+  '面密度偏重':'复核涂布间隙与泵速，首件称重 + 面密度曲线跟班确认，稳定后锁参数',
+  '面密度偏轻':'查泵速衰减、浆料固含量与间隙，首件称重与中控抽检加密',
+  '面密度偏高':'同「面密度偏重」，重点查间隙与浆料黏度',
+  '面密度偏低':'同「面密度偏轻」',
+  '掉粉/掉料':'查辊压压力与极片脆性、来料附着力，减少二次搬运碰撞',
+  '漏箔':'查模切/分切对位与来料箔宽，首件对刀确认，收卷纠偏复核',
+  '打皱':'查张力、隔膜/极片对齐与收卷整齐度，停机点停机面检查',
+  '颗粒':'查环境洁净度与来料粉尘，除铁除尘与筛网点检',
+  '高模':'查模切毛刺、削薄位与刀模磨损，首件厚度全测',
+  '短路':'查极片毛刺/隔膜破损，加严耐压与自放电抽检',
+  '自燃':'查化成/分容温场与内短路筛查，异常芯隔离并追溯同批',
+  '燃烧':'同自燃，同步复核对齐与短路检出能力',
+  '零压':'查焊接虚焊、注液量与封口密封，焊后拉力与封印抽检',
+  '低压':'查K值分选、注液量与化成条件一致性',
+  '低容':'查注液量、分容工步与正极克容量波动',
+  '胀气':'查水分控制、化成产气与封口密封',
+  '鼓包':'查水分、封口与铝塑膜冲坑深度',
+  '错位':'查卷绕/叠片对位精度与纠偏，首件对位确认',
+  '压差':'查化成工艺一致性与分容柜温场分布',
+  '少液':'查注液泵校准、液失量与封口密封'
+};
+
+function impBox(rows){
+  if(!rows || !rows.length) return '';
+  var total = rows.length, openN = 0, overN = 0;
+  rows.forEach(function(r){ if((r.cl||'').indexOf('未关闭')>=0) openN++; if(r.od) overN++; });
+  var cAll = paretoData(rows, 'c');
+  if(!cAll.length) return '';
+  var acc = 0, k80 = cAll.length;
+  for(var i=0;i<cAll.length;i++){ acc += cAll[i][1]; if(acc/total >= 0.8){ k80 = i+1; break; } }
+  var items = cAll.slice(0,3).map(function(x, idx){
+    var cnt = x[1], pct = Math.round(cnt/total*100), o = 0, ov = 0;
+    rows.forEach(function(r){
+      if((r.cn||'') === x[0]){
+        if((r.cl||'').indexOf('未关闭')>=0) o++;
+        if(r.od) ov++;
+      }
+    });
+    var tip = IMP_TIP[x[0]] || '';
+    return '<div class="impi"><i>' + (idx+1) + '</i><div class="impb">'
+      + '<div class="imph"><b>' + esc(x[0]) + '</b><em>' + cnt + ' 条 · 占 ' + pct + '% · 未关闭 ' + o + ' · 超期 ' + ov + '</em></div>'
+      + (tip ? '<div class="impu">' + tip + '</div>' : '')
+      + '</div></div>';
+  }).join('');
+  var pbT = paretoData(rows,'pb'), dpT = paretoData(rows,'dep');
+  var pO = pbT[0], pD = dpT[0];
+  var lock = pcaProc.size ? (' · 已锁定工序 <b>' + Array.from(pcaProc).map(function(x){ return esc(x); }).join(' / ') + '</b>，先在该工序里攻这几类') : '';
+  var foot = '<div class="impf">高发工序 <b>' + esc(pO ? pO[0] : '—') + ' ' + (pO ? pO[1] : 0) + '</b> 条 · 主责部门 <b>'
+    + esc(pD ? pD[0] : '—') + ' ' + (pD ? pD[1] : 0) + '</b> 条' + lock + '</div>';
+  var p10 = cAll.slice(0,10).reduce(function(s,x){ return s + x[1]; }, 0);
+  var p10pct = Math.round(p10 / total * 100);
+  var scope = (k80 <= 10)
+    ? ('前 <b>' + k80 + '</b> 项类别已累计占 80%，建议把这几项列为本轮重点改善')
+    : ('前 10 项类别累计占 <b>' + p10pct + '%</b>，其余是长尾（多为一次性自由文本），建议先把前 10 项列为本轮重点改善');
+  var lead = '<div class="impf" style="margin-top:2px">当前 <b>' + total + '</b> 条里，' + scope + '；未关闭 <b>'
+    + openN + '</b> 条、超期 <b>' + overN + '</b> 条，超期件先清。</div>';
+  return '<div class="pcbox" style="grid-column:1/-1"><div class="pcbt">建议重点改善'
+    + '<s style="font-weight:400;color:#9aaba5;text-decoration:none">按当前筛选 + 柏拉图 80% 累计自动给出</s></div>'
+    + '<div class="imp">' + items + lead + foot + '</div></div>';
+}
+
 function renderPca(){
   var sum = document.getElementById('pcsum'), list = document.getElementById('pclist');
   if(!sum || !list) return;
@@ -1485,6 +1572,8 @@ function renderPca(){
     + '<div class="pnote">' + (pAll.length ? ('共 <b>' + pAll.length + '</b> 个' + pkMap[pcaPK] + '；前 10 项合计 <b>' + pArr.reduce(function(s,x){return s+x[1];},0) + '</b> 条，占全量 <b>' + Math.round(pArr.reduce(function(s,x){return s+x[1];},0) / pTotal * 100) + '%</b>') : '—') + '</div>'
     + '</div>';
 
+  var boxT = impBox(rows);
+
   var chips = '';
   if(!q){
     var topM = pcaTop(rows, 'mu', 12);
@@ -1492,7 +1581,7 @@ function renderPca(){
       + topM.map(function(e){ return '<span class="pchip" data-q="'+esc(e[0])+'">'+esc(e[0])+' <b>'+e[1]+'</b></span>'; }).join('')
       + '</div></div>';
   }
-  sum.innerHTML = head + boxM + boxPa + boxC + chips;
+  sum.innerHTML = head + boxM + boxPa + boxT + boxC + chips;
   var kwNow = (document.getElementById('pkw') || {value:''}).value || '';
   var active = !!q || !!kwNow.trim() || pcaProc.size > 0 || pcaDep.size > 0 || pcaStat !== 'all';
   var exb = document.getElementById('pcexport');
