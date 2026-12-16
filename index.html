@@ -739,10 +739,6 @@ body.pmonly #pm{display:block !important}
       <b>工艺文件库</b>　受控工艺标准与精切图纸的电子存档。可按<b>型号</b>、<b>容量</b>或<b>文件编号</b>检索；电子件仅供车间查阅，正式执行以受控纸质原件为准。
     </div>
     <div id="procBody"></div>
-    <div class="procResv">
-      <div class="procResvT">预留位 · 后续继续加</div>
-      <div class="procResvD">新增一份工艺文件：在页面脚本的 <b>DOCS</b> 里加一条记录（编号 / 名称 / 版本 / PDF 路径 / 参数分组），在 <b>STD</b> 里加一行尺寸；卡片、速查表、检索会自动跟着更新，版式不用再调。</div>
-    </div>
   </section>
   </section>
   <details class="rules" id="rules">
@@ -814,7 +810,7 @@ body.pmonly #pm{display:block !important}
     <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
     <span><b>地址</b>惠州仲恺高新区潼湖镇中韩产业园石榴岭路101号地块1号厂房</span>
   </div>
-  <div class="footMeta">数据截至 <b>2026-12-16</b> · 型号库 <b>96</b> 个 · 异常记录 <b>2700</b> 条 · 排产 <b>2026-12</b> · 版本 <b>v1.12</b></div>
+  <div class="footMeta">数据截至 <b>2026-12-16</b> · 型号库 <b>96</b> 个 · 异常记录 <b>2700</b> 条 · 排产 <b>2026-12</b> · 版本 <b>v1.13</b></div>
   <div class="footCopy">© 2026 广东贝特赛能源科技有限公司　保留所有权利</div>
 </footer>
 </div>
@@ -2610,8 +2606,6 @@ function renderProc(){
       + '<a href="' + d.pdf + '" download>下载留存</a></div>'
       + '</div>';
   });
-  /* 预留卡位 */
-  html += '<div class="resvCard">预留位<br>待补 1</div><div class="resvCard">预留位<br>待补 2</div>';
   html += '</div>';
 
   /* 标准尺寸速查 */
