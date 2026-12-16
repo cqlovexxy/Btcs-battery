@@ -163,6 +163,9 @@
   details.rules summary::-webkit-details-marker{display:none}
   details.rules summary .arw{margin-left:auto;color:#9aa5a2;font-size:12px;transition:transform .2s}
   details.rules[open] summary .arw{transform:rotate(90deg)}
+  #plan details#plansum summary .foldtag{margin-left:auto;font-size:10.5px;font-weight:500;color:#a6b3b0}
+  #plan details#plansum summary .arw{margin-left:8px}
+  #plan details#plansum[open] summary .foldtag{display:none}
   .rtable{width:100%;border-collapse:collapse;font-size:12.5px;margin:2px 0 12px}
   .rtable th,.rtable td{border-bottom:1px solid var(--line);padding:7px 5px;text-align:left;vertical-align:top}
   .rtable th{color:var(--ink2);font-weight:600;background:#fafcfb}
@@ -697,10 +700,80 @@ body.pmonly #pm{display:block !important}
     #seg.segC button span{font-size:12px}
     #seg.segC button i{font-size:16px}
   }
+  /* 开屏加载 */
+  #boot{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;overflow:hidden;
+    background:radial-gradient(120% 90% at 50% 38%,#14443c 0%,#0a201c 55%,#04100e 100%);
+    transition:opacity .45s ease,visibility .45s ease}
+  #boot.done{opacity:0;visibility:hidden}
+  #boot .bgrid{position:absolute;left:-50%;top:-20%;width:200%;height:160%;
+    background-image:linear-gradient(rgba(94,214,186,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(94,214,186,.10) 1px,transparent 1px);
+    background-size:36px 36px;transform:perspective(460px) rotateX(56deg);animation:bgrid 7s linear infinite;
+    -webkit-mask-image:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.85) 18%,#000 52%,rgba(0,0,0,.85) 82%,transparent 100%);
+    mask-image:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.85) 18%,#000 52%,rgba(0,0,0,.85) 82%,transparent 100%)}
+  @keyframes bgrid{from{background-position:0 0,0 0}to{background-position:0 360px,360px 0}}
+  #boot .bring{position:absolute;width:min(76vw,360px);aspect-ratio:1;border-radius:50%;
+    border:1px solid rgba(94,214,186,.30);box-shadow:inset 0 0 30px rgba(53,224,176,.12);animation:bring 3s ease-out infinite}
+  #boot .bring.r2{animation-delay:1.5s}
+  @keyframes bring{0%{transform:scale(.42);opacity:.9}70%{opacity:.12}100%{transform:scale(1.15);opacity:0}}
+  #boot .bcore{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:14px;padding:0 24px;text-align:center}
+  #boot .bmark{position:relative;font-size:34px;font-weight:800;letter-spacing:.16em;color:#eafff9;line-height:1;overflow:hidden;
+    text-shadow:0 0 18px rgba(53,224,176,.55)}
+  #boot .bmark em{font-style:normal;color:#35e0b0}
+  #boot .bscan{position:absolute;left:-35%;top:0;width:32%;height:100%;
+    background:linear-gradient(90deg,transparent,rgba(234,255,249,.75),transparent);animation:bscan 2.1s ease-in-out infinite}
+  @keyframes bscan{0%{left:-35%}60%,100%{left:106%}}
+  #boot .bbar{position:relative;width:min(62vw,190px);height:3px;border-radius:99px;overflow:hidden;
+    background:linear-gradient(90deg,rgba(28,122,104,.45),rgba(94,214,186,.28))}
+  #boot .bbar i{display:block;height:100%;width:38%;border-radius:99px;
+    background:linear-gradient(90deg,#1c7a68,#35e0b0,#c8fff0);animation:bbar 1.25s cubic-bezier(.5,0,.5,1) infinite}
+  @keyframes bbar{0%{transform:translateX(-110%)}100%{transform:translateX(330%)}}
+  #boot .btxt{font-size:12.5px;letter-spacing:.05em;color:#a8d9cd}
+  #boot .bdots{letter-spacing:0;margin-left:2px}
+  #boot .bdots i{font-style:normal;animation:bdot 1.2s infinite}
+  #boot .bdots i:nth-child(2){animation-delay:.2s}
+  #boot .bdots i:nth-child(3){animation-delay:.4s}
+  @keyframes bdot{0%,60%,100%{opacity:.2}30%{opacity:1}}
+  #boot .bsub{font-size:10.5px;letter-spacing:.14em;color:#5f968a;margin-top:-4px;white-space:nowrap}
+  @media (min-width:768px){
+    #boot .bmark{font-size:48px}
+    #boot .bbar{width:240px;height:4px}
+    #boot .btxt{font-size:14px}
+    #boot .bsub{font-size:11.5px;letter-spacing:.22em}
+    #boot .bring{width:430px}}
+  @media (prefers-reduced-motion: reduce){#boot *{animation:none !important}}
 </style>
   <link rel="manifest" href="manifest.json">
 </head>
 <body class="gated">
+<div id="boot">
+  <div class="bgrid"></div>
+  <div class="bring r1"></div>
+  <div class="bring r2"></div>
+  <div class="bcore">
+    <div class="bmark">BT<em>SC</em><i class="bscan"></i></div>
+    <div class="bbar"><i></i></div>
+    <div class="btxt">型号库 · 工艺库加载中<span class="bdots"><i>.</i><i>.</i><i>.</i></span></div>
+    <div class="bsub">GUANGDONG BETTERCELL · 技术部</div>
+  </div>
+</div>
+<script>
+(function(){
+  var b = document.getElementById('boot');
+  if(!b) return;
+  var t0 = Date.now(), MIN = 750, killed = false;
+  function go(){
+    if(killed) return; killed = true;
+    var wait = Math.max(0, MIN - (Date.now() - t0));
+    setTimeout(function(){
+      b.classList.add('done');
+      setTimeout(function(){ if(b && b.parentNode) b.parentNode.removeChild(b); }, 600);
+    }, wait);
+  }
+  if(document.readyState === 'complete') go();
+  else window.addEventListener('load', go);
+  setTimeout(go, 8000);
+})();
+</script>
 <noscript><style>body.gated > header, body.gated > .wrap { display: block !important; } #devGate { display: none !important; }</style></noscript>
 <div class="devgate" id="devGate" hidden>
   <div class="lockbox">
@@ -832,8 +905,8 @@ body.pmonly #pm{display:block !important}
     <div class="hint" style="margin:12px 0 8px">
       <span>数据源：桌面「2026年12月份电芯排产计划.xlsx」 · 合计 <b>13,422,750</b> Ah · 日期为各工序计划日</span>
     </div>
-    <details class="rules" id="plansum" open>
-      <summary><span>按型号汇总（43 个型号）</span> <span class="arw">▶</span></summary>
+    <details class="rules" id="plansum">
+      <summary><span>按型号汇总（43 个型号）</span><span class="foldtag">点开看明细</span> <span class="arw">▶</span></summary>
       <table class="rtable">
         <thead><tr><th>型号</th><th>批次</th><th>数量 PCS</th><th>安时数</th><th>产线</th></tr></thead>
         <tbody><tr><td><span>PLT85112170(25000mAh)5C</span></td><td><span>27</span></td><td><span>317,500</span></td><td><span>7,937,500</span></td><td><span>6楼、半自动</span></td></tr><tr><td><span>PLN6570140(6000mAh)35C</span></td><td><span>9</span></td><td><span>172,000</span></td><td><span>1,032,000</span></td><td><span>自动</span></td></tr><tr><td><span>PNL6570140(3300mAh)40C</span></td><td><span>16</span></td><td><span>122,000</span></td><td><span>402,600</span></td><td><span>半自动</span></td></tr><tr><td><span>PLN9070140(8000mAh)35C</span></td><td><span>5</span></td><td><span>75,000</span></td><td><span>600,000</span></td><td><span>自动</span></td></tr><tr><td><span>PLN6070140(5000mAh)60C</span></td><td><span>3</span></td><td><span>68,000</span></td><td><span>340,000</span></td><td><span>自动</span></td></tr><tr><td><span>PNL9570140(4800mAh)40C</span></td><td><span>8</span></td><td><span>52,000</span></td><td><span>249,600</span></td><td><span>半自动</span></td></tr><tr><td><span>PLG1174170(16000mAh)15C</span></td><td><span>3</span></td><td><span>26,000</span></td><td><span>416,000</span></td><td><span>半自动</span></td></tr><tr><td><span>PLN4570140(4000mAh)60C</span></td><td><span>1</span></td><td><span>25,000</span></td><td><span>100,000</span></td><td><span>自动</span></td></tr><tr><td><span>PLN5642126(2600mAh)60C</span></td><td><span>2</span></td><td><span>25,000</span></td><td><span>65,000</span></td><td><span>6楼</span></td></tr><tr><td><span>PLT11444126(8800mAh)15C</span></td><td><span>2</span></td><td><span>25,000</span></td><td><span>220,000</span></td><td><span>6楼</span></td></tr><tr><td><span>PLN5043114(2000mAh)60C</span></td><td><span>1</span></td><td><span>21,000</span></td><td><span>42,000</span></td><td><span>6楼</span></td></tr><tr><td><span>PLU1143126(7500mAh)25C</span></td><td><span>1</span></td><td><span>20,000</span></td><td><span>150,000</span></td><td><span>6楼</span></td></tr><tr><td><span>PLN7543126(3300mAh)60C</span></td><td><span>1</span></td><td><span>20,000</span></td><td><span>66,000</span></td><td><span>6楼</span></td></tr><tr><td><span>PLY664070(1550mAh)120C</span></td><td><span>2</span></td><td><span>17,000</span></td><td><span>26,350</span></td><td><span>6楼</span></td></tr><tr><td><span>PLN8643126(5000mAh)20C</span></td><td><span>1</span></td><td><span>16,000</span></td><td><span>80,000</span></td><td><span>6楼</span></td></tr><tr><td><span>PLR1043126(5000mAh)35C</span></td><td><span>1</span></td><td><span>13,000</span></td><td><span>65,000</span></td><td><span>6楼</span></td></tr><tr><td><span>PLH5543126(4500mAh)20C</span></td><td><span>1</span></td><td><span>12,000</span></td><td><span>54,000</span></td><td><span>6楼</span></td></tr><tr><td><span>PLH5643126(4750mAh)15C</span></td><td><span>1</span></td><td><span>11,000</span></td><td><span>52,250</span></td><td><span>6楼</span></td></tr><tr><td><span>PLR7543126(3300mAh)35C</span></td><td><span>1</span></td><td><span>11,000</span></td><td><span>36,300</span></td><td><span>6楼</span></td></tr><tr><td><span>PLG904080(2800mAh)10C</span></td><td><span>1</span></td><td><span>10,700</span></td><td><span>29,960</span></td><td><span>6楼</span></td></tr><tr><td><span>PLH923496(4200mAh)5C</span></td><td><span>1</span></td><td><span>10,700</span></td><td><span>44,940</span></td><td><span>6楼</span></td></tr><tr><td><span>PLH703496(3000mAh)5C</span></td><td><span>1</span></td><td><span>10,700</span></td><td><span>32,100</span></td><td><span>6楼</span></td></tr><tr><td><span>PLR6542126(3000mAh)35C</span></td><td><span>1</span></td><td><span>10,600</span></td><td><span>31,800</span></td><td><span>6楼</span></td></tr><tr><td><span>PLN7874170(16000mAh)10C</span></td><td><span>2</span></td><td><span>10,500</span></td><td><span>168,000</span></td><td><span>叠片</span></td></tr><tr><td><span>PLG8248145(5000mAh)35C</span></td><td><span>1</span></td><td><span>10,000</span></td><td><span>50,000</span></td><td><span>半自动</span></td></tr><tr><td><span>PLG1190190(22000mAh)15C</span></td><td><span>1</span></td><td><span>10,000</span></td><td><span>220,000</span></td><td><span>半自动</span></td></tr><tr><td><span>PLN10543126(5000mAh)60C</span></td><td><span>1</span></td><td><span>10,000</span></td><td><span>50,000</span></td><td><span>6楼</span></td></tr><tr><td><span>PLG1049155(9500mAh)15C</span></td><td><span>1</span></td><td><span>7,000</span></td><td><span>66,500</span></td><td><span>半自动</span></td></tr><tr><td><span>PLY7548145(5000mAh)70C</span></td><td><span>1</span></td><td><span>7,000</span></td><td><span>35,000</span></td><td><span>6楼</span></td></tr><tr><td><span>PLZ8559156(10000mAh)20C</span></td><td><span>1</span></td><td><span>6,000</span></td><td><span>60,000</span></td><td><span>半自动</span></td></tr><tr><td><span>PLR9074170(12000mAh)20C</span></td><td><span>1</span></td><td><span>6,000</span></td><td><span>72,000</span></td><td><span>半自动</span></td></tr><tr><td><span>PLR1174170(16000mAh)15C</span></td><td><span>1</span></td><td><span>6,000</span></td><td><span>96,000</span></td><td><span>半自动</span></td></tr><tr><td><span>PLR1059156(10000mAh)25C</span></td><td><span>1</span></td><td><span>6,000</span></td><td><span>60,000</span></td><td><span>半自动</span></td></tr><tr><td><span>PLR9059156(8000mAh)35C</span></td><td><span>1</span></td><td><span>6,000</span></td><td><span>48,000</span></td><td><span>半自动</span></td></tr><tr><td><span>1142126X(6500mAh)25C</span></td><td><span>1</span></td><td><span>6,000</span></td><td><span>39,000</span></td><td><span>6楼</span></td></tr><tr><td><span>PLH10743126(7500mAh)20C</span></td><td><span>1</span></td><td><span>5,600</span></td><td><span>42,000</span></td><td><span>6楼</span></td></tr><tr><td><span>PLG1044135(7300mAh)10C</span></td><td><span>1</span></td><td><span>5,500</span></td><td><span>40,150</span></td><td><span>6楼</span></td></tr><tr><td><span>PLU9574170(16000mAh)15C</span></td><td><span>1</span></td><td><span>5,000</span></td><td><span>80,000</span></td><td><span>半自动</span></td></tr><tr><td><span>PLU7574170(12000mAh)15C</span></td><td><span>1</span></td><td><span>5,000</span></td><td><span>60,000</span></td><td><span>半自动</span></td></tr><tr><td><span>PLY9159156(8000mAh)70C</span></td><td><span>1</span></td><td><span>5,000</span></td><td><span>40,000</span></td><td><span>6楼</span></td></tr><tr><td><span>PLY9148145(6000mAh)70C</span></td><td><span>1</span></td><td><span>5,000</span></td><td><span>30,000</span></td><td><span>6楼</span></td></tr><tr><td><span>PLN10887187(30000mAh)5C</span></td><td><span>1</span></td><td><span>3,000</span></td><td><span>90,000</span></td><td><span>叠片</span></td></tr><tr><td><span>PLY754070(1800mAh)120C</span></td><td><span>1</span></td><td><span>1,500</span></td><td><span>2,700</span></td><td><span>6楼</span></td></tr></tbody>
