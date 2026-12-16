@@ -540,7 +540,7 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
 #pmBar button:hover{background:#ffffff33}
 body.pmonly #pmBar{display:flex}
 body.pmonly > header .searchbox, body.pmonly > header .chips{display:none !important}
-body.pmonly #seg, body.pmonly #hint, body.pmonly #list, body.pmonly #pca, body.pmonly #devlab,
+body.pmonly #seg, body.pmonly #hint, body.pmonly #list, body.pmonly #anl, body.pmonly #pca, body.pmonly #devlab,
 body.pmonly #specs, body.pmonly #prefixes, body.pmonly #pairs, body.pmonly #plan, body.pmonly #proc, body.pmonly #semi{display:none !important}
 body.pmonly #pm{display:block !important}
 </style>
@@ -586,12 +586,16 @@ body.pmonly #pm{display:block !important}
     <button data-v="pm"><span>喷码生成</span></button>
     <button data-v="semi"><span>半固态体系</span></button>
 
-    <button data-v="pca"><span>异常关联</span></button>
-    <button data-v="devlab"><span>开发测试</span></button>
+    <button data-v="anl"><span>异常分析</span></button>
   </div>
   <div class="hint" id="hint"></div>
   <section id="list"></section>
 
+  <section id="anl" hidden>
+    <div class="seg sub two" id="anseg">
+      <button data-a="pca" class="on"><span>异常关联</span></button>
+      <button data-a="devlab"><span>开发测试</span></button>
+    </div>
   <section id="pca" hidden>
     <div class="pcbar">
       <input id="pq" type="search" autocomplete="off" placeholder="输入型号 / 前缀码 / 容量 / 工序，如 1143126、PLS1148117、9000、涂布">
@@ -632,6 +636,7 @@ body.pmonly #pm{display:block !important}
       </div>
       <div id="dlout"><div class="pcnone">输入异常现象后点「分析并推荐方案」，会给出可能原因、推荐长期措施、应急处置和相似历史案例</div></div>
     </div>
+  </section>
   </section>
   <section id="specs" hidden></section>
   <section id="pairs" hidden>
@@ -2830,6 +2835,8 @@ function renderPrefix(rows){
     : '<div class="empty">当前条件下没有可统计的前缀。</div>';
 }
 
+let anlMode = 'pca';
+
 function render(){
   const q = elQ.value.trim();
   elClr.style.display = q ? 'block' : 'none';
@@ -2841,8 +2848,9 @@ function render(){
   const isPm = view === 'pm';
   const isSemi = view === 'semi';
 
-  const isPca = view === 'pca';
-  const isDev = view === 'devlab';
+  const isAnl = view === 'anl';
+  const isPca = isAnl && anlMode === 'pca';
+  const isDev = isAnl && anlMode === 'devlab';
   elList.hidden = isPairs || isSpec || isPlan || isProc || isPm || isSemi || isPca || isDev;
   elPairs.hidden = !isPairs;
   elSpecs.hidden = !isSpec;
@@ -2857,7 +2865,9 @@ function render(){
   const elPca = document.getElementById('pca');
 
   if(elPca) elPca.hidden = !isPca;
-  if(elRules) elRules.hidden = isPm || isSemi || isPca || isDev;
+  const elAnl = document.getElementById('anl');
+  if(elAnl) elAnl.hidden = !isAnl;
+  if(elRules) elRules.hidden = isPm || isSemi || isAnl;
   const elDev = document.getElementById('devlab');
   if(elDev) elDev.hidden = !isDev;
   if(elSemi) elSemi.hidden = !isSemi;
@@ -2952,6 +2962,19 @@ elSeg.addEventListener('click', e=>{
   if(!b) return;
   setView(b.dataset.v);
 });
+
+const elAnSeg = document.getElementById('anseg');
+if(elAnSeg){
+  elAnSeg.addEventListener('click', e=>{
+    const b = e.target.closest('button[data-a]');
+    if(!b) return;
+    anlMode = b.dataset.a;
+    Array.prototype.forEach.call(elAnSeg.querySelectorAll('button'), x=>{
+      x.classList.toggle('on', x.dataset.a === anlMode);
+    });
+    render();
+  });
+}
 
 elPrefix.addEventListener('click', e=>{
   const c = e.target.closest('[data-pre]');
