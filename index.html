@@ -343,6 +343,35 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
 .ptable th,.ptable td{border-bottom:1px solid #f0f4f3;padding:6px 7px;text-align:left;white-space:nowrap}
 .ptable th{background:#f6f9f8;color:#61716d;font-weight:600;position:sticky;top:0}
 .ptable tbody tr:nth-child(even){background:#fcfdfd}
+.plqcard{background:#fff;border-radius:11px;box-shadow:0 1px 3px rgba(16,32,29,.08);padding:11px 12px;margin:0 0 9px}
+.plqrow{display:flex;gap:7px}
+#plq{flex:1;min-width:0;border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:13px;font-family:inherit;background:#fbfdfc;color:var(--ink)}
+#plq:focus{outline:none;border-color:#8fbfb3;background:#fff}
+#plqClr{border:1px solid var(--line);background:#fff;border-radius:9px;padding:0 11px;font-size:12px;color:var(--ink2);font-family:inherit}
+.plqhint{font-size:11px;color:#8a9a96;margin:6px 0 0}
+.plttl{font-size:13px;font-weight:700;color:#1f4e4a;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.plthint{font-size:11px;color:#8a9a96;margin:4px 0 8px;line-height:1.6}
+.plbatch{border-top:1px dashed var(--line);padding:9px 0 3px}
+.plbatch:first-child{border-top:0;padding-top:2px}
+.plbh{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.plbh b{font-size:13px;color:#0f5f56}
+.plbh span{font-size:12px;color:var(--ink);font-weight:600;word-break:break-word}
+.plbm{font-size:11px;color:#7b8b87;margin:2px 0 6px;line-height:1.6}
+.plsteps{display:flex;flex-wrap:wrap;gap:4px}
+.plstep{font-size:10.5px;color:#5b6b68;background:#f7faf9;border:1px solid #e6ecea;border-radius:999px;padding:2px 6px}
+.plstep b{font-weight:700;color:#26332f;margin-left:3px}
+.plstep.today{background:#e7f6f1;border-color:#9ed8c9;color:#0f5f56}
+.plstep.today b{color:#0b6a5d}
+.plEmpty{font-size:12px;color:#8a9a96;padding:8px 0 2px;line-height:1.75}
+.pltGrp{border-top:1px dashed var(--line);padding:8px 0 6px}
+.pltGrp:first-child{border-top:0;padding-top:2px}
+.pltH{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}
+.pltH b{font-size:12.5px;color:#0f5f56}
+.pltH span{font-size:10.5px;color:#8a9a96}
+.pltH .plfb{color:#b45309;background:#fdf3e3;border:1px solid #f2dfc0;border-radius:999px;padding:1px 6px;margin-right:5px;font-size:10px}
+.pltItem{display:block;font-size:11.5px;line-height:1.8;padding-left:2px;color:#7b8b87;word-break:break-word}
+.pltItem b{color:#26332f;font-weight:600}
+.pltItem i{font-style:normal;color:#9aa8a4}
 
   #semi table.rtable { min-width: 1020px; }
   #semi table.rtable th, #semi table.rtable td { white-space: nowrap; font-size: 12px; padding: 7px 9px; }
@@ -371,6 +400,20 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
   #proc table.rtable th { white-space: nowrap; }
   #proc table.rtable td { white-space: nowrap; font-size: 12px; }
   #proc table.rtable td:first-child { font-weight: 700; color: #1f4e4a; }
+  #proc .procq { display: flex; gap: 7px; margin: 0 0 12px; }
+  #proc .procq input { flex: 1; min-width: 0; border: 1px solid #e3e9e7; border-radius: 9px; padding: 9px 11px; font-size: 13px; font-family: inherit; background: #fff; color: var(--ink); }
+  #proc .procq input:focus { outline: none; border-color: #8fbfb3; }
+  #proc .procq input::-webkit-search-cancel-button { -webkit-appearance: none; }
+  #proc .procq button { border: 1px solid #e3e9e7; background: #fff; border-radius: 9px; padding: 0 12px; font-size: 12px; color: var(--ink2); font-family: inherit; }
+  #proc details.psec { margin: 16px 0 4px; background: #fff; border: 1px solid #e3e9e7; border-radius: 10px; padding: 0 12px; }
+  #proc details.psec > summary { list-style: none; cursor: pointer; font-size: 13px; font-weight: 700; color: #1f4e4a; padding: 12px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  #proc details.psec > summary::-webkit-details-marker { display: none; }
+  #proc details.psec > summary:before { content: "▸ "; color: #8c9a97; }
+  #proc details.psec[open] > summary:before { content: "▾ "; }
+  #proc details.psec:not([open]) > summary:after { content: "默认折叠"; font-size: 10.5px; font-weight: 500; color: #a6b3b0; }
+  #proc details.psec[open] > summary { border-bottom: 1px solid #eef3f2; }
+  #proc details.psec .pgroup { background: transparent; border: 0; border-top: 1px solid #f0f4f3; border-radius: 0; padding: 2px 0; }
+  #proc details.psec .pgroup:first-of-type { border-top: 0; }
   #proc .pgroup { background: #fff; border: 1px solid #e3e9e7; border-radius: 10px; padding: 4px 12px; }
   #proc .pgroup summary { cursor: pointer; font-size: 12.5px; font-weight: 700; color: #33443f; padding: 8px 0; list-style: none; }
   #proc .pgroup summary::-webkit-details-marker { display: none; }
@@ -773,6 +816,19 @@ body.pmonly #pm{display:block !important}
     </div>
   <section id="plan" hidden>
     <div class="psum"><div class="pcard"><div class="pt">12 月 自动</div><div class="pv">340,000<span> PCS</span></div><div class="ps">18 批次 · 2,072,000 Ah</div><div class="pu">2026-12-09 A1版</div></div><div class="pcard"><div class="pt">12 月 半自动</div><div class="pv">571,000<span> PCS</span></div><div class="ps">61 批次 · 9,480,700 Ah</div><div class="pu">2026-12-10 A3版</div></div><div class="pcard"><div class="pt">12 月 叠片</div><div class="pv">13,500<span> PCS</span></div><div class="ps">3 批次 · 258,000 Ah</div><div class="pu">2026-11-27 A0版</div></div><div class="pcard"><div class="pt">6楼</div><div class="pv">292,800<span> PCS</span></div><div class="ps">29 批次 · 1,612,050 Ah</div><div class="pu">2026-12-10 A3版</div></div></div>
+    <div class="plqcard">
+      <div class="plqrow">
+        <input id="plq" type="search" placeholder="查型号批次：如 PLG1174 / 16000" autocomplete="off" spellcheck="false">
+        <button id="plqClr" type="button">清空</button>
+      </div>
+      <div class="plqhint" id="plqHint">支持型号片段、容量、批次号模糊查询，自动列出该批次各工序日期。</div>
+      <div id="plqOut"></div>
+    </div>
+    <div class="plqcard">
+      <div class="plttl">今日 <span id="plTodayDate" style="color:#0f5f56">--</span> 可能生产的型号 · 按工序</div>
+      <div class="plthint">取排产计划中计划日等于今天的工序；今天没排到的工序自动顺延到最近一个计划日（标注顺延自哪天）。同一型号多批次合并显示，绿色日期即今天。</div>
+      <div id="plTodayOut"></div>
+    </div>
     <div class="hint" style="margin:12px 0 8px">
       <span>数据源：桌面「2026年12月份电芯排产计划.xlsx」 · 合计 <b>13,422,750</b> Ah · 日期为各工序计划日</span>
     </div>
@@ -817,6 +873,10 @@ body.pmonly #pm{display:block !important}
     <div class="lockBar" id="procLockBar" hidden><button type="button" id="procRelock">🔒 锁定 · 退出查看</button></div>
     <div class="procIntro">
       <b>工艺文件库</b>　受控工艺标准与精切图纸的电子存档。可按<b>型号</b>、<b>容量</b>或<b>文件编号</b>检索；电子件仅供车间查阅，正式执行以受控纸质原件为准。
+    </div>
+    <div class="procq">
+      <input id="procQ" type="search" placeholder="查型号 / 容量 / 文件编号，如 85110165、25000、Z024" autocomplete="off" spellcheck="false">
+      <button id="procQClr" type="button">清空</button>
     </div>
     <div id="procBody"></div>
   </section>
@@ -2910,7 +2970,8 @@ const DOCS = [
 ];
 
 function renderProc(){
-  const q = (elQ.value || '').trim().toLowerCase();
+  const _pq = document.getElementById('procQ');
+  const q = ((_pq && _pq.value.trim()) ? _pq.value.trim() : ((elQ && elQ.value) || '')).trim().toLowerCase();
   const hit = s => !q || String(s).toLowerCase().indexOf(q) >= 0;
 
   const docs = DOCS.filter(d => hit(d.kw) || hit(d.code) || hit(d.title) || hit(d.model));
@@ -2922,7 +2983,7 @@ function renderProc(){
   html += '<div class="secTitle">工艺文件（' + docs.length + '/' + DOCS.length + ' 份）</div>';
   html += '<div class="docGrid">';
   if(!docs.length){
-    html += '<div class="resvCard">没有匹配 <b>' + esc(elQ.value.trim()) + '</b> 的工艺文件<br>试试型号数字（85110165）、容量（25000）或编号（Z024）</div>';
+    html += '<div class="resvCard">没有匹配 <b>' + esc(q) + '</b> 的工艺文件<br>试试型号数字（85110165）、容量（25000）或编号（Z024）</div>';
   }
   docs.forEach(d => {
     html += '<div class="docCard">'
@@ -2955,7 +3016,8 @@ function renderProc(){
   html += '</tbody></table></div>';
 
   /* 工艺参数 */
-  html += '<div class="secTitle">工艺参数速查（点开看细节）</div>';
+  let _pgN = 0; docs.forEach(d => { _pgN += d.groups.length; });
+  html += '<details class="psec"><summary>工艺参数速查（' + _pgN + ' 组 · 点开看细节）</summary>';
   docs.forEach(d => {
     d.groups.forEach(g => {
       html += '<details class="pgroup"><summary>' + esc(d.code) + '｜' + esc(g.g) + '</summary>';
@@ -2963,8 +3025,16 @@ function renderProc(){
       html += '</details>';
     });
   });
+  html += '</details>';
 
   document.getElementById('procBody').innerHTML = html;
+}
+
+const _procQ = document.getElementById('procQ');
+if (_procQ) {
+  _procQ.addEventListener('input', function(){ if (procUnlocked()) renderProc(); });
+  const _procQC = document.getElementById('procQClr');
+  if (_procQC) _procQC.addEventListener('click', function(){ _procQ.value = ''; if (procUnlocked()) renderProc(); _procQ.focus(); });
 }
 
 
@@ -3676,6 +3746,104 @@ document.querySelectorAll('img[data-logo-mark]').forEach(function(el){ el.src = 
 document.querySelectorAll('[data-logo-mask]').forEach(function(el){el.style.webkitMaskImage='url('+LOGO_MARK+')';el.style.maskImage='url('+LOGO_MARK+')';});
 document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOGO_FOOT; });
 (function(){ var l=document.createElement('link'); l.rel='icon'; l.type='image/png'; l.href=FAV_URL; document.head.appendChild(l); })();
+</script>
+<script>
+(function(){
+  var ORD = ['配料','涂布','制片','卷绕','注液','化成','二封','老化1','分容','老化2','OCV1','老化3','OCV2'];
+  var sec = document.getElementById('plan');
+  if(!sec) return;
+  function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function norm(s){ return String(s||'').replace(/[\s\u3000]/g,'').replace(/（/g,'(').replace(/）/g,')').replace(/／/g,'/').toUpperCase(); }
+  function md(d){ return (d.getMonth()<9?'0':'')+(d.getMonth()+1)+'-'+(d.getDate()<10?'0':'')+d.getDate(); }
+  var TDAY = md(new Date());
+  var rows = [];
+  sec.querySelectorAll('details.pline').forEach(function(det){
+    var sm = det.querySelector('summary span');
+    var line = sm ? sm.textContent.split('·')[0].trim() : '';
+    det.querySelectorAll('tbody tr').forEach(function(tr){
+      var td = [].map.call(tr.children, function(c){ return c.textContent.trim(); });
+      if(td.length < 19) return;
+      var o = {line:line, lineShort:line.replace(/^12月/,''), batch:td[0], model:td[1], cust:td[2], qty:td[3], ah:td[4], note:td[18], steps:{}};
+      ORD.forEach(function(k,i){ o.steps[k] = td[5+i]; });
+      o.key = norm(o.model);
+      rows.push(o);
+    });
+  });
+  function chipHtml(r, k){
+    var d = r.steps[k];
+    if(!d) return '';
+    if(d === TDAY) return '<span class="plstep today">'+k+'<b>'+esc(d)+'</b></span>';
+    return '<span class="plstep">'+k+'<b>'+esc(d)+'</b></span>';
+  }
+  function batchHtml(r){
+    var chips = ORD.map(function(k){ return chipHtml(r,k); }).join('');
+    return '<div class="plbatch"><div class="plbh"><b>'+esc(r.batch)+'</b><span>'+esc(r.model)+'</span></div>'
+      + '<div class="plbm">'+esc(r.line)+' · 客户 '+esc(r.cust)+' · '+esc(r.qty)+' PCS · '+esc(r.ah)+' Ah'
+      + (r.note ? ' · '+esc(r.note) : '') + '</div>'
+      + '<div class="plsteps">'+chips+'</div></div>';
+  }
+  var inp = document.getElementById('plq');
+  var out = document.getElementById('plqOut');
+  var hint = document.getElementById('plqHint');
+  var HINT0 = hint.textContent;
+  function runQuery(){
+    var q = norm(inp.value);
+    if(!q){ out.innerHTML = ''; hint.textContent = HINT0; return; }
+    var hit = rows.filter(function(r){ return r.key.indexOf(q) >= 0 || norm(r.batch).indexOf(q) >= 0; });
+    if(!hit.length){ out.innerHTML = '<div class="plEmpty">本计划里没有匹配「'+esc(inp.value.trim())+'」的批次，换个型号片段或容量试试（如 1174 / 16000）。</div>'; hint.textContent = '命中 0 个批次'; return; }
+    var models = {}; hit.forEach(function(r){ models[r.key] = 1; });
+    hint.textContent = '命中 '+hit.length+' 个批次 · '+Object.keys(models).length+' 个型号';
+    out.innerHTML = hit.slice(0,80).map(batchHtml).join('') + (hit.length>80 ? '<div class="plEmpty">仅显示前 80 个批次，请补充更多型号字符。</div>' : '');
+  }
+  inp.addEventListener('input', runQuery);
+  document.getElementById('plqClr').addEventListener('click', function(){ inp.value = ''; runQuery(); inp.focus(); });
+  var q0 = (location.search.match(/[?&]q=([^&]*)/) || [])[1];
+  if(q0){ inp.value = decodeURIComponent(q0.replace(/\+/g,' ')); runQuery(); }
+  document.getElementById('plTodayDate').textContent = TDAY;
+  var nowD = new Date(), TY = nowD.getFullYear(), TM = nowD.getMonth()+1, TD = nowD.getDate();
+  var TKEY = TY*10000 + TM*100 + TD;
+  function keyOf(s){
+    var p = String(s||'').split('-');
+    if(p.length < 2) return 0;
+    var m = parseInt(p[0],10), d = parseInt(p[1],10);
+    if(isNaN(m) || isNaN(d)) return 0;
+    var y = TY;
+    if(m - TM > 6) y = TY-1; else if(TM - m > 6) y = TY+1;
+    return y*10000 + m*100 + d;
+  }
+  var groups = [], any = false;
+  ORD.forEach(function(k){
+    var arr = [], fbDate = '', fbKey = 0;
+    rows.forEach(function(r){
+      var d = r.steps[k];
+      if(!d) return;
+      if(d === TDAY){ arr.push(r); return; }
+      var kk = keyOf(d);
+      if(kk && kk < TKEY && kk > fbKey){ fbKey = kk; fbDate = d; }
+    });
+    var fb = '';
+    if(!arr.length && fbDate){
+      arr = rows.filter(function(r){ return r.steps[k] === fbDate; });
+      fb = fbDate;
+    }
+    if(!arr.length) return;
+    any = true;
+    var map = {}, order = [];
+    arr.forEach(function(r){
+      if(!map[r.model]){ map[r.model] = {batches:[], lines:{}}; order.push(r.model); }
+      map[r.model].batches.push(r.batch);
+      map[r.model].lines[r.lineShort] = 1;
+    });
+    var items = order.map(function(m){
+      var g = map[m];
+      return '<div class="pltItem"><b>'+esc(m)+'</b><i>（'+esc(g.batches.join('、'))+' · '+esc(Object.keys(g.lines).join('/'))+'）</i></div>';
+    }).join('');
+    var tag = fb ? '<span class="plfb">顺延 '+esc(fb)+'</span>' : '';
+    groups.push('<div class="pltGrp"><div class="pltH"><b>'+k+'</b><span>'+tag+arr.length+' 批次 / '+order.length+' 型号</span></div>'+items+'</div>');
+  });
+  document.getElementById('plTodayOut').innerHTML = any ? groups.join('')
+    : '<div class="plEmpty">计划表里没有 '+TDAY+' 及更早的工序日期：可能计划还没更新，或本月计划已结束。</div>';
+})();
 </script>
 </body>
 </html>
