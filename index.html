@@ -997,10 +997,11 @@ body.pmonly #pm{display:block !important}
       <div class="ocvnote" id="ocvTrNote">—</div>
     </div>
     <div class="plqcard">
-      <div class="plttl">低压率排行<button type="button" class="plfold" id="ocvRankTog" aria-expanded="false">展开</button></div>
+      <div class="plttl">低压排行<button type="button" class="plfold" id="ocvRankTog" aria-expanded="false">展开</button></div>
       <div id="ocvRankWrap" hidden>
-        <div class="plthint">只统计该工段投产数 ≥ 1,000 的批次，点行直接打开该批次详情。</div>
+        <div class="plthint">批次 / 型号 / 月份三种口径，均按「低压数 ÷ 投产数」计算，取比率最高的前 15；批次统计投产 ≥ 1,000、型号统计投产 ≥ 10,000 的对象，表格可左右滑动。</div>
         <div class="ocvf" id="ocvRankSw"></div>
+        <div class="ocvf" id="ocvRankSw2"></div>
         <div id="ocvRank"></div>
       </div>
     </div>
@@ -4027,7 +4028,7 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
   var det = document.getElementById('ocvDetail');
   var detCard = document.getElementById('ocvDetailCard');
   var rankBox = document.getElementById('ocvRank');
-  var lf = 'all', rk = 'r1', cur = null;
+  var lf = 'all', rk = 'r1', rg = 'b', cur = null;
 
   function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
   function norm(s){ return String(s==null?'':s).replace(/[\s\u3000]/g,'').replace(/（/g,'(').replace(/）/g,')').toUpperCase(); }
@@ -4211,28 +4212,81 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
   }
 
   var swBox = document.getElementById('ocvRankSw');
-  swBox.innerHTML = '<button data-r="r1" class="on">OCV1 低压率</button><button data-r="r2">OCV2 低压率</button>';
+  var swBox2 = document.getElementById('ocvRankSw2');
+  swBox.innerHTML = '<button data-g="b" class="on">按批次</button><button data-g="m">按型号</button><button data-g="y">按月份</button>';
+  swBox2.innerHTML = '<button data-r="r1" class="on">OCV1 低压率</button><button data-r="r2">OCV2 低压率</button>';
   swBox.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-g]');
+    if(!b) return;
+    rg = b.getAttribute('data-g');
+    [].forEach.call(swBox.querySelectorAll('button'), function(x){ x.classList.toggle('on', x === b); });
+    rank();
+  });
+  swBox2.addEventListener('click', function(e){
     var b = e.target.closest('button[data-r]');
     if(!b) return;
     rk = b.getAttribute('data-r');
-    [].forEach.call(swBox.querySelectorAll('button'), function(x){ x.classList.toggle('on', x === b); });
+    [].forEach.call(swBox2.querySelectorAll('button'), function(x){ x.classList.toggle('on', x === b); });
     rank();
   });
 
   function rank(){
-    var list = FLAT.filter(function(o){ return inLine(o) && (rk === 'r1' ? o.i1 : o.i2) >= 1000; });
-    list = list.map(function(o){
-      var v = rk === 'r1' ? rate(o.l1, o.i1) : rate(o.l2, o.i2);
-      return {o:o, v:v, inp: rk === 'r1' ? o.i1 : o.i2, low: rk === 'r1' ? o.l1 : o.l2};
-    }).filter(function(x){ return x.v != null; });
+    var src = FLAT.filter(function(o){ return inLine(o); });
+    var gI = function(o){ return rk === 'r1' ? o.i1 : o.i2; };
+    var gL = function(o){ return rk === 'r1' ? o.l1 : o.l2; };
+    var list = [], head = '';
+    if(rg === 'b'){
+      src.forEach(function(o){
+        var v = gI(o), l = gL(o);
+        if(v == null || v < 1000 || l == null) return;
+        list.push({v: l/v*100, i: FLAT.indexOf(o), cells: ['<td>'+esc(o.b)+'</td>', '<td class="wr">'+frate(l/v*100)+'</td>', '<td>'+esc(o.m)+'</td>', '<td>'+esc(o.l)+'</td>', '<td>'+esc(o.d)+'</td>', '<td>'+fnum(v)+'</td>', '<td>'+fnum(l)+'</td>']});
+      });
+      head = '<th>批次</th><th>低压率</th><th>型号</th><th>线体</th><th>日期</th><th>投产数</th><th>低压</th>';
+    } else if(rg === 'm'){
+      var map = {};
+      src.forEach(function(o){
+        var v = gI(o), l = gL(o);
+        if(v == null) return;
+        var k = o.m || '—';
+        if(!map[k]) map[k] = {inp:0, low:0, n:0, lines:{}};
+        var b = map[k];
+        b.inp += v; b.n++;
+        if(l != null) b.low += l;
+        b.lines[o.l] = 1;
+      });
+      Object.keys(map).forEach(function(k){
+        var b = map[k];
+        if(b.inp < 10000 || !b.inp) return;
+        list.push({v: b.low/b.inp*100, cells: ['<td>'+esc(k)+'</td>', '<td class="wr">'+frate(b.low/b.inp*100)+'</td>', '<td>'+fnum(b.inp)+'</td>', '<td>'+fnum(b.low)+'</td>', '<td>'+String(b.n)+'</td>']});
+      });
+      head = '<th>型号</th><th>低压率</th><th>投产数</th><th>低压</th><th>批次数</th>';
+    } else {
+      var mm = {};
+      src.forEach(function(o){
+        var d = String(o.d||'');
+        if(d.length < 7) return;
+        var v = gI(o), l = gL(o);
+        if(v == null) return;
+        var k = d.slice(0,7);
+        if(!mm[k]) mm[k] = {inp:0, low:0, n:0};
+        mm[k].inp += v; mm[k].n++;
+        if(l != null) mm[k].low += l;
+      });
+      Object.keys(mm).forEach(function(k){
+        var b = mm[k];
+        if(!b.inp) return;
+        list.push({v: b.low/b.inp*100, cells: ['<td>'+esc(k)+'</td>', '<td class="wr">'+frate(b.low/b.inp*100)+'</td>', '<td>'+fnum(b.inp)+'</td>', '<td>'+fnum(b.low)+'</td>', '<td>'+String(b.n)+'</td>']});
+      });
+      head = '<th>月份</th><th>低压率</th><th>投产数</th><th>低压</th><th>批次数</th>';
+    }
+    list = list.filter(function(x){ return isFinite(x.v); });
     list.sort(function(a,b){ return b.v - a.v; });
     list = list.slice(0,15);
-    if(!list.length){ rankBox.innerHTML = '<div class="plEmpty">该筛选下没有可用批次。</div>'; return; }
+    if(!list.length){ rankBox.innerHTML = '<div class="plEmpty">该筛选下没有可用数据。</div>'; return; }
     var rows = list.map(function(x){
-      return '<tr data-i="'+FLAT.indexOf(x.o)+'"><td>'+esc(x.o.b)+'</td><td>'+esc(x.o.m)+'</td><td>'+esc(x.o.l)+'</td><td>'+esc(x.o.d)+'</td><td>'+fnum(x.inp)+'</td><td>'+fnum(x.low)+'</td><td class="wr">'+frate(x.v)+'</td></tr>';
+      return '<tr'+(x.i != null ? ' data-i="'+x.i+'"' : '')+'>' + x.cells.join('') + '</tr>';
     }).join('');
-    rankBox.innerHTML = '<div class="ocvsc"><table class="ocvtab"><thead><tr><th>批次</th><th>型号</th><th>线体</th><th>日期</th><th>投产数</th><th>低压</th><th>低压率</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    rankBox.innerHTML = '<div class="ocvsc"><table class="ocvtab"><thead><tr>'+head+'</tr></thead><tbody>'+rows+'</tbody></table></div>';
   }
 
   out.addEventListener('click', function(e){
