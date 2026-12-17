@@ -416,7 +416,7 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
 .ocvw canvas{display:block;width:100%;height:196px}
 .ocvlg{display:flex;gap:14px;font-size:11px;color:#7b8b87;margin:6px 2px 0}
 .ocvlg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
-.ocvnote{font-size:10.5px;color:#9aa8a4;margin:5px 2px 0;line-height:1.6}
+.ocvnote{font-size:10.5px;color:#9aa8a4;margin:5px 2px 0;line-height:1.6}.ocvadv{margin-top:4px}.advit{border-left:3px solid #cfe8e1;background:#fbfdfc;border-radius:0 8px 8px 0;padding:6px 8px 7px 10px;margin:0 0 9px}.advit.warn{border-left-color:#e08a5c;background:#fdf7f3}.advk{display:inline-block;font-size:10px;color:#0f5f56;background:#e8f4f1;border-radius:999px;padding:1px 7px;margin-bottom:4px}.advit.warn .advk{color:#a63d0d;background:#fbe7d8}.advt{font-size:12px;color:#22302e;line-height:1.62}.adva{font-size:11.5px;color:#5c6f6b;line-height:1.62;margin-top:3px}
 .ocvsc{overflow:auto;-webkit-overflow-scrolling:touch;max-height:272px;margin-top:2px;border-radius:9px;border:1px solid #eef2f1}
 .ocvtab{border-collapse:collapse;font-size:11px;min-width:100%;width:100%}
 .ocvtab th,.ocvtab td{border-bottom:1px solid #f1f5f4;padding:5px 7px;white-space:nowrap;text-align:right}
@@ -1002,6 +1002,11 @@ body.pmonly #pm{display:block !important}
       <div class="ocvf" id="ocvChSw"></div>
       <div class="ocvtr"><canvas id="ocvChCv"></canvas></div>
       <div class="ocvnote" id="ocvChNote">—</div>
+    </div>
+    <div class="plqcard">
+      <div class="plttl">改善建议<button type="button" class="plfold" id="ocvAdvTog" aria-expanded="true">收起</button></div>
+      <div class="plthint" id="ocvAdvWrap">按当前产线范围实时计算，只列影响最大的几条（型号 / 线体 / 批次 / 过程 / 长尾），按低压数贡献排序。</div>
+      <div class="ocvadv" id="ocvAdv"></div>
     </div>
     <div class="plqcard">
       <div class="plttl">低压排行<button type="button" class="plfold" id="ocvRankTog" aria-expanded="false">展开</button></div>
@@ -4059,7 +4064,7 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
     if(!b) return;
     lf = b.getAttribute('data-l');
     [].forEach.call(linesBox.querySelectorAll('button'), function(x){ x.classList.toggle('on', x === b); });
-    render(); rank(); drawTrend(); drawCh();
+    render(); rank(); drawTrend(); drawCh(); advRender();
   });
 
   function search(q){
@@ -4748,9 +4753,169 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
     if(chNote) chNote.textContent = note;
   }
 
+  // ===== 改善建议 =====
+  var advBox = document.getElementById('ocvAdv');
+  var advTog = document.getElementById('ocvAdvTog');
+  var advWrap = document.getElementById('ocvAdvWrap');
+  if(advTog) advTog.addEventListener('click', function(){
+    var open = advTog.getAttribute('aria-expanded') === 'true';
+    advTog.setAttribute('aria-expanded', open ? 'false' : 'true');
+    advTog.textContent = open ? '展开' : '收起';
+    if(advBox) advBox.hidden = open;
+    if(advWrap) advWrap.hidden = open;
+  });
+  function pct(v){ return v == null ? '—' : (v < 10 ? v.toFixed(2) : v.toFixed(1)) + '%'; }
+  function advRender(){
+    if(!advBox) return;
+    var src = FLAT.filter(inLine), out = [];
+    function item(k, tone, t, a){ out.push({k:k, tone:tone, t:t, a:a}); }
+    // 型号：优先找「率高且量大」的，量大但率低的只做提示
+    var mm = {}, mo = [];
+    src.forEach(function(o){
+      if(!o.i1) return;
+      if(!mm[o.m]){ mm[o.m] = {m:o.m, i:0, l:0, c:0}; mo.push(mm[o.m]); }
+      var x = mm[o.m]; x.i += o.i1; x.l += (o.l1 || 0); x.c++;
+    });
+    var totL = mo.reduce(function(a,b){ return a + b.l; }, 0) || 1;
+    var totI = mo.reduce(function(a,b){ return a + b.i; }, 0) || 0;
+    var avg = totI ? totL/totI*100 : 0;
+    mo.sort(function(a,b){ return b.l - a.l; });
+    var m1 = mo[0], bad = null;
+    mo.forEach(function(x){
+      if(x.i < 10000) return;
+      var r = x.l/x.i*100;
+      if(r >= Math.max(1.0, avg*1.5) && (!bad || r > bad.r)) bad = {x:x, r:r};
+    });
+    if(bad){
+      item('型号', 'warn',
+        String(bad.x.m).split('(')[0] + ' 低压率 ' + pct(bad.r) + '（' + fnum(bad.x.l) + ' / ' + fnum(bad.x.i) + '，' + bad.x.c + ' 批），是全厂均值 ' + pct(avg) + ' 的 ' + (avg ? (bad.r/avg).toFixed(1) : '—') + ' 倍，占全部低压 ' + Math.round(bad.x.l/totL*100) + '%',
+        '型号级系统性偏高：建议拉这型号 30 天趋势，核对该型号的注液量、化成柜温区与静置时间，并与同容量低率型号做工艺对比。');
+    } else if(m1 && m1.i >= 10000){
+      item('型号', '',
+        String(m1.m).split('(')[0] + ' 低压数最多（' + fnum(m1.l) + ' 个、率 ' + pct(m1.l/m1.i*100) + '，' + m1.c + ' 批），但低于全厂均值 ' + pct(avg) + '，属产量基数大',
+        '不是异常项：维持现有监控频次即可，把改善精力放到高率型号与高率批次上。');
+    }
+    // 线体 / 自身趋势：近 3 个月 vs 前 3 个月
+    var mk = [], lm = {};
+    src.forEach(function(o){
+      var p = String(o.d || '').split('-');
+      if(p.length < 3 || !o.i1) return;
+      var m = p[0] + '-' + p[1];
+      if(mk.indexOf(m) < 0) mk.push(m);
+      var kk = o.l + '|' + m;
+      if(!lm[kk]) lm[kk] = {i:0, l:0};
+      lm[kk].i += o.i1; lm[kk].l += (o.l1 || 0);
+    });
+    mk.sort();
+    var last3 = mk.slice(-3), prev3 = mk.slice(-6, -3);
+    function rng(ent, ms){
+      var i = 0, l = 0;
+      ms.forEach(function(m){ var o = lm[ent + '|' + m]; if(o){ i += o.i; l += o.l; } });
+      return i ? {r: l/i*100, i: i} : null;
+    }
+    var worst = null;
+    if(lf === 'all' && prev3.length === 3){
+      LINES.forEach(function(ln){
+        var a = rng(ln, last3), b = rng(ln, prev3);
+        if(!a || !b || a.i < 3000 || b.i < 3000) return;
+        var d = a.r - b.r;
+        if(!worst || d > worst.d) worst = {ent: ln, d: d, a: a, b: b};
+      });
+      if(worst && worst.d >= 0.5){
+        item('线体', 'warn',
+          worst.ent + ' 近 3 个月（' + last3[0].slice(5) + '~' + last3[2].slice(5) + ' 月）低压率 ' + pct(worst.a.r) + '，前 3 个月 ' + pct(worst.b.r) + '，上升 ' + worst.d.toFixed(2) + 'pp（投产 ' + fnum(worst.a.i) + '）',
+          '恶化最快的线体：建议查该线 OCV 前的烘烤/静置记录、注液机计量与夹具清洁周期，必要时拉同型号跨线对比。');
+      }
+    } else if(lf !== 'all' && prev3.length === 3){
+      var a2 = rng(lf, last3), b2 = rng(lf, prev3);
+      if(a2 && b2){
+        var d2 = a2.r - b2.r;
+        if(d2 >= 0.5){
+          item('线体', 'warn', lf + ' 近 3 个月低压率 ' + pct(a2.r) + '，前 3 个月 ' + pct(b2.r) + '，上升 ' + d2.toFixed(2) + 'pp',
+            '本线在恶化：先核对该线近 3 个月的工艺变更（换料、换夹具、参数调整），再按周追踪。');
+        }
+      }
+    }
+    // 最差批次：优先看近 90 天，没有再回看历史
+    var maxD = '';
+    src.forEach(function(o){ if(o.d && String(o.d) > maxD) maxD = String(o.d); });
+    var cutD = '';
+    if(maxD){
+      var dt = new Date(maxD + 'T00:00:00Z');
+      dt.setUTCDate(dt.getUTCDate() - 90);
+      cutD = dt.toISOString().slice(0, 10);
+    }
+    var wbA = null, wbR = null;
+    src.forEach(function(o){
+      if(!o.i1 || o.i1 < 1000) return;
+      var v = (o.l1 || 0)/o.i1*100;
+      if(!wbA || v > wbA.v) wbA = {o:o, v:v};
+      if(cutD && String(o.d) >= cutD){ if(!wbR || v > wbR.v) wbR = {o:o, v:v}; }
+    });
+    var wbx = null;
+    if(wbR && wbR.v >= 3) wbx = {w: wbR, tag: '近 90 天'};
+    else if(wbA && wbA.v >= 3) wbx = {w: wbA, tag: '历史最差'};
+    if(wbx){
+      var wo = wbx.w.o;
+      item('批次', 'warn',
+        '（' + wbx.tag + '）' + wo.b + '（' + String(wo.m).split('(')[0] + ' · ' + wo.l + ' · ' + wo.d + '）投产 ' + fnum(wo.i1) + '、低压 ' + fnum(wo.l1) + '、率 ' + pct(wbx.w.v),
+        '单批异常：按 8D/5Why 复盘该批，重点查注液量、封口温度、烘烤与化成柜位记录，并回看同型号邻批是否同向漂移。');
+    }
+    // 过程流失
+    var fmz = {}, fi = {};
+    src.forEach(function(o){
+      var p = String(o.d || '').split('-');
+      if(p.length < 3) return;
+      var m = p[0] + '-' + p[1];
+      if(!fmz[m]) fmz[m] = {p:0, i1:0, i1b:0, i2b:0};
+      var f = fmz[m];
+      if(o.p != null && o.i1 != null){ f.p += o.p; f.i1 += o.i1; }
+      if(o.i1 != null && o.i2 != null){ f.i1b += o.i1; f.i2b += o.i2; }
+    });
+    var doneM = mk.slice(0, -1);
+    var wa = null, wbi = null;
+    doneM.forEach(function(m){
+      var f = fmz[m];
+      if(!f || !f.p) return;
+      var a = (f.p - f.i1)/f.p*100;
+      if(!wa || a > wa.v) wa = {m:m, v:a};
+      if(f.i1b){ var b = (f.i1b - f.i2b)/f.i1b*100; if(!wbi || b > wbi.v) wbi = {m:m, v:b}; }
+    });
+    if(wa && wa.v >= 2){
+      item('过程', '',
+        wa.m.slice(5) + ' 月排产未进 OCV1 达 ' + pct(wa.v) + '（' + fnum(fmz[wa.m].p - fmz[wa.m].i1) + ' 只未上线）',
+        '说明有产能没流到 OCV1：核对排产与实际上线的差异，排查分容前静置超时、托盘积压与设备停机。');
+    }
+    if(wbi && wbi.v >= 3){
+      item('过程', '',
+        wbi.m.slice(5) + ' 月 OCV1→OCV2 未转入 ' + pct(wbi.v) + '（' + fnum(fmz[wbi.m].i1b - fmz[wbi.m].i2b) + ' 只未转入）',
+        '中间转运丢得偏多：核对 OCV1 出站到 OCV2 进站的等待时长、NG/待判队列与转运记录，避免低压未判先混批。');
+    }
+    // 长尾
+    var tailN = 0, tailL = 0;
+    src.forEach(function(o){
+      if(!o.i1 || o.i1 < 1000) return;
+      var v = (o.l1 || 0)/o.i1*100;
+      if(v > 3){ tailN++; tailL += (o.l1 || 0); }
+    });
+    if(tailN){
+      item('长尾', '',
+        tailN + ' 个批次低压率 > 3%，合计低压 ' + fnum(tailL) + ' 个，占全部低压 ' + Math.round(tailL/totL*100) + '%',
+        '少数批次吃掉大部分低压：建议把这批单独列成「重点复盘清单」，逐批做原因归档（人机料法环），避免同类再发。');
+    }
+    var h = '';
+    out.slice(0, 5).forEach(function(x){
+      h += '<div class="advit ' + x.tone + '"><div class="advk">' + esc(x.k) + '</div><div class="advt">' + esc(x.t) + '</div><div class="adva">' + esc(x.a) + '</div></div>';
+    });
+    if(!h) h = '<div class="ocvnote">当前范围没有触发阈值的异常项（型号投产≥1 万、批次投产≥1 千、低压率>3% 记为长尾）。</div>';
+    h += '<div class="ocvnote">口径：当前范围 ' + src.length + ' 个批次 · 建议按影响排序取前 5 条 · 数据源同上（品质报表 2026-12-17 版）</div>';
+    advBox.innerHTML = h;
+  }
+
   window.addEventListener('resize', function(){ if(cur) draw(); drawTrend(); drawCh(); });
   drawTrend();
   drawCh();
+  advRender();
   rank();
 })();
 </script>
