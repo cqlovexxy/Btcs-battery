@@ -1015,7 +1015,7 @@ body.pmonly #pm{display:block !important}
             <label>智谱 API Key<input id="aiKey" type="password" autocomplete="off" placeholder="粘贴 bigmodel.cn 的 API Key"></label>
             <div class="airow"><label>模型<select id="aiModel"><option value="glm-4.7-flash">GLM-4.7-Flash（免费）</option><option value="glm-4.5-flash">GLM-4.5-Flash（免费）</option><option value="glm-5.3-flash">GLM-5.3-Flash（付费，更准）</option></select></label><button type="button" class="aibtn" id="aiSave">保存</button><button type="button" class="aibtn" id="aiDel">清除</button></div>
             <label>补充说明（选填，如近期换料/设备异常）<textarea id="aiNote" placeholder="例：本月换了新批电解液；3 号线换了新夹具"></textarea></label>
-            <label>接口地址（留空=直连智谱；直连被跨域拦时填 Cloudflare Worker 地址）<input id="aiBase" type="text" autocomplete="off" placeholder="https://btcs-ai.xxx.workers.dev"></label>
+            <label>接口地址（留空=默认 Worker 代理）<input id="aiBase" type="text" autocomplete="off" placeholder="默认走本厂 Worker 代理，一般留空"></label>
             <div class="ocvnote" id="aiState">Key 只保存在本机浏览器，不会上传到本站。</div>
             <details class="aiwrk"><summary>直连报「Failed to fetch」？点这里看免费的 Worker 代理代码</summary><pre id="aiWrkCode">export default {
   async fetch(req) {
@@ -5083,7 +5083,7 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
 
 
   // ==================== AI 分析（智谱 GLM 免费档 / 前端直连） ====================
-  var AI_URL = 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
+  var AI_URL = 'https://btcs-ai.cqlovexxy.workers.dev/';  // 默认走自建 Worker 代理（免费，解决智谱接口跨域）
   function aiUrl(){ try{ var b = String(localStorage.getItem('btcs_ai_base') || '').trim(); return b || AI_URL; }catch(e){ return AI_URL; } }
   var aiElCfg = document.getElementById('aiCfg'), aiElBtn = document.getElementById('aiCfgBtn'),
       aiElGo = document.getElementById('aiGo'), aiElOut = document.getElementById('aiOut'),
