@@ -1037,7 +1037,7 @@ body.pmonly #pm{display:block !important}
 
 
   <section id="sop" hidden>
-    <div class="hint" style="margin:0 0 9px"><span>来源：NAS「2.1-SOP文件 / 3.1-1事业部」334 份作业指导书，同名同内容只取最新版本，按 <b>21 个工序</b> 汇总管控标准与注意事项；具体型号数值以对应型号工艺标准/参数表为准</span></div>
+    <div class="hint" style="margin:0 0 9px"><span>按 <b>21 个工序</b> 汇总管控标准与注意事项；具体型号数值以对应型号工艺标准/参数表为准</span></div>
     <div class="sopq"><input id="sopQ" type="search" placeholder="查工序或关键词：如 卷绕 / 二封 / 毛刺 / 烘烤" autocomplete="off" spellcheck="false"></div>
     <div id="sopOut"></div>
   </section>
@@ -3951,7 +3951,7 @@ const SOP_DB=[{"k":"配料 · 干混","d":"正极/负极配料、配胶、干混
     return '<details class="sopc" data-k="'+g.k+' '+g.d+'"><summary><b>'+g.k+'</b><i>'+g.d+'</i></summary>'+
       '<div class="sopb"><div class="sopt">管控标准</div><ul>'+li(g.s)+'</ul>'+
       '<div class="sopt">注意事项</div><ul>'+li(g.a)+'</ul>'+
-      '<div class="sopsrc">依据 NAS 共享盘「技术部-电芯工程师共享 / 2.1-SOP文件 / 3.1-1事业部」作业指导书（同名只取最新版）</div></div></details>';
+      '</div></details>';
   }).join('');
   function filt(){
     var kw = (q && q.value || '').trim();
