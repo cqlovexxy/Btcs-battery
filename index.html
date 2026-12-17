@@ -990,7 +990,7 @@ body.pmonly #pm{display:block !important}
           <div style="font-size:12px;color:#5a6b7a;margin-bottom:4px">补充条件（必填，不填不分析）</div>
           <textarea id="devAiQ" rows="3" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cfd8e3;border-radius:8px;font:inherit;font-size:13px;line-height:1.5" placeholder="必填。例：新体系首次试产，关注注液量与化成；只分析 3F 叠片；两周内要出结论；目标低压率 ≤0.5%"></textarea>
         </div>
-        <div class="aio" id="devAiOut"><div class="ainote">按型号库 + OCV 实测 + 排产 + 全库异常台账，给出开发阶段的风险清单、验证项与量产前需固化的工艺条件。「补充条件」必填；「聚焦型号」选填，填了只统计该型号。</div></div>
+        <div class="aio" id="devAiOut"><div class="ainote">按型号库 + OCV 实测 + 排产 + 全库异常台账，按你填的补充条件判断问题类型，给出风险清单、验证项与需固化的工艺条件（新品开发、生产异常、工艺参数都能问）。「补充条件」必填；「聚焦型号」选填，填了只统计该型号。</div></div>
       </div>
     </div>
   </section>
@@ -1211,7 +1211,7 @@ body.pmonly #pm{display:block !important}
     <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
     <span><b>地址</b>惠州仲恺高新区潼湖镇中韩产业园石榴岭路101号地块1号厂房</span>
   </div>
-  <div class="footMeta">数据截至 <b>2026-12-16</b> · 型号库 <b>96</b> 个 · 异常记录 <b>2700</b> 条 · 排产 <b>2026-12</b> · 版本 <b>v1.14.62</b></div>
+  <div class="footMeta">数据截至 <b>2026-12-16</b> · 型号库 <b>96</b> 个 · 异常记录 <b>2700</b> 条 · 排产 <b>2026-12</b> · 版本 <b>v1.14.63</b></div>
   <div class="footCopy">© 2026 广东贝特赛能源科技有限公司　保留所有权利</div>
 </footer>
 </div>
@@ -5584,11 +5584,12 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
   }
   try{ window.__devCtx = devCtx; }catch(e){}
 
-  var AI_SYS_DEV = '你是锂/钠电芯工厂的资深工艺与研发（PE·R&D）助手，服务新品导入与试产阶段；可用依据是工厂全站数据（型号库 / OCV 实测 / 产线排产 / 异常台账）。'
+  var AI_SYS_DEV = '你是锂/钠电芯工厂的资深工艺工程与研发（PE·R&D）助手，服务新品导入、试产与量产改善；可用依据是工厂全站数据（型号库 / OCV 实测 / 产线排产 / 异常台账）。'
     + '只依据用户给出的台账统计与补充条件判断，不编造数字，不重复原始数据。'
-    + '输出严格分四段，段首依次为「一、开发阶段重点风险」「二、需要验证的项目与判据」「三、试产/小批量方案」「四、量产前必须固化的条件」，每段 2-4 条，每条一行以“- ”开头。'
+    + '先判断【补充条件】属于哪一类，再按对应口径作答：新品/开发/试产 → 开发验证口径；生产异常/良率/参数偏移 → 工艺改善口径；SOP/执行/管控 → 管控执行口径。不要默认套用“开发阶段”之类的字眼，也不要写与问题无关的内容。'
+    + '输出严格分四段，段首依次为「一、问题定位与主要风险」「二、需要验证或确认的项目与判据」「三、处置与改善方案」「四、需固化的管控条件」，每段 2-4 条，每条一行以“- ”开头。'
     + '验证项写清测什么、怎么测、判据多少（如注液量 ±0.3%、水分 ≤300ppm、OCV 压降 ≤5mV/7d、低压率 ≤0.5%、厚度 Cpk ≥1.33）。'
-    + '试产方案写清批量、分组与频次；固化条件写成具体工艺参数与管控点。全文 450 字以内，中文，不要客套话。';
+    + '方案写清责任环节、批量或频次、验证周期与验证方式；固化条件写成具体工艺参数与管控点。全文 450 字以内，中文，不要客套话。';
 
   var devAiGo = document.getElementById('devAiGo'), devAiOut = document.getElementById('devAiOut'),
       devAiQ = document.getElementById('devAiQ'), devAiModel = document.getElementById('devAiModel'),
@@ -5638,7 +5639,7 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
       try{ ctx = devCtx(focus); }catch(err){ ctx = ''; }
       if(!ctx){ devAiOut.innerHTML = '<div class="aiwarn">台账或型号库还没加载完，稍等一下再点。</div>'; devAiGo.disabled = false; devAiGo.textContent = label; return; }
       if(devAiModel && aiElModel){ aiElModel.value = devAiModel.value; }
-      var user = '以下是工厂开发测试参考数据：\n' + ctx + '\n【补充条件】' + note + '\n\n请按四段结构给出开发阶段建议。';
+      var user = '以下是工厂全站参考数据：\n' + ctx + '\n【补充条件】' + note + '\n\n请先判断这个问题属于哪一类，再按四段结构给出建议。';
       var msgs = [{ role: 'system', content: AI_SYS_DEV }, { role: 'user', content: user }];
       var chain = aiChain();
       var i = 0;
