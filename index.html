@@ -676,6 +676,12 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
 .dlrow2{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-top:10px}
 #dlGo{border:none;background:linear-gradient(135deg,#0f5a48,#1aa383);color:#fff;font-weight:700;font-size:13px;border-radius:10px;padding:9px 16px;cursor:pointer;box-shadow:0 4px 12px rgba(15,90,72,.24)}
 #dlGo:active{transform:scale(.97)}
+#dlAiBlk{margin-top:12px;background:#fff;border:1px solid #e2ece9;border-radius:12px;padding:11px 12px;box-shadow:0 2px 10px rgba(15,90,72,.05)}
+#dlAiBlk .aihd b{font-size:13.5px}
+#dlAiBlk .aibtn{margin-left:0}
+#dlAiGo{border:none;background:linear-gradient(135deg,#0f5a48,#1aa383);color:#fff;font-weight:700;font-size:13px;border-radius:10px;padding:9px 16px;cursor:pointer;box-shadow:0 4px 12px rgba(15,90,72,.24);margin-left:0}
+#dlAiGo:active{transform:scale(.97)}
+#dlAiGo[disabled]{opacity:.6}
 .dlchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
 .dlclab{font-size:11px;color:#7b8d86;font-weight:700;margin-right:2px}
 .dlwarn{margin:0 0 10px;padding:9px 11px;border-radius:10px;background:#fff7e8;border:1px solid #f0dcb4;color:#8a6d2f;font-size:11px;line-height:1.65}
@@ -867,7 +873,7 @@ body.pmonly #pm{display:block !important}
     <button data-v="semi"><i>🧊</i><span>半固态体系</span></button>
 
     <button data-v="anl"><i>⚠</i><span>异常关联</span></button>
-    <button data-v="dev"><i>🧪</i><span>开发测试</span></button>
+    <button data-v="dev"><i>🤖</i><span>AI 模块</span></button>
   </div>
   <div class="qcard" id="qcard">
     <div class="searchbox">
@@ -913,7 +919,7 @@ body.pmonly #pm{display:block !important}
   <section id="devlab" hidden>
     <div class="dlLock" id="dlLock">
       <div class="dlIco">🧪</div>
-      <div class="dlT">开发测试 · 需密码</div>
+      <div class="dlT">AI 模块 · 需密码</div>
       <div class="dlD">实验功能：输入一条异常现象，自动从 2026 年 2700 条历史异常里找出相似案例，汇总它们的原因与处理措施，给出推荐方案。</div>
       <div class="dlRow">
         <input id="dlPwd" type="password" autocomplete="off" placeholder="输入密码">
@@ -926,29 +932,30 @@ body.pmonly #pm{display:block !important}
         <textarea id="dlq" rows="3" placeholder="描述异常现象，例如：顶侧封槽印不居中，抽检 28PCS 不良 23PCS / 正极涂布面密度偏轻 / 分容后自燃 / 压差大"></textarea>
         <div class="dlrow2">
           <button id="dlGo" type="button">分析并推荐方案</button>
+          <button type="button" class="aipri" id="dlAiGo">AI 分析并改善</button>
           <span class="dlEx">试试：<b data-dl="槽印不居中">槽印不居中</b><b data-dl="面密度偏轻">面密度偏轻</b><b data-dl="自燃">自燃</b><b data-dl="零压">零压</b><b data-dl="压差大">压差大</b><b data-dl="漏箔">漏箔</b></span>
         </div>
       </div>
-      <div id="dlout"><div class="pcnone">输入异常现象后点「分析并推荐方案」，会给出可能原因、推荐长期措施、应急处置和相似历史案例</div></div>
-      <div class="aiblk" style="margin-top:16px">
-        <div class="aihd"><b>AI 分析 · 改善建议</b><span class="aitag">异常处理 · GLM 优先 · 豆包兜底</span><button type="button" class="aibtn" id="dlAiGo">让 AI 分析</button><button type="button" class="aibtn" id="dlAiCfgBtn">模型</button></div>
+      <div class="aiblk" id="dlAiBlk">
+        <div class="aihd"><b>AI 分析 · 改善建议</b><span class="aitag">异常处理 · GLM 优先 · 豆包兜底</span><button type="button" class="aibtn" id="dlAiCfgBtn">模型</button></div>
         <div class="aicfg" id="dlAiCfg" hidden>
           <div class="airow"><label>模型<select id="dlAiModel"><option value="auto">自动（GLM 优先，超时切豆包）</option><option value="glm-4.7-flash">GLM-4.7-Flash（免费）</option><option value="glm-4.5-flash">GLM-4.5-Flash（免费）</option><option value="glm-5.3-flash">GLM-5.3-Flash（付费，更准）</option><option value="__doubao">豆包 Seed 2.2（火山方舟）</option></select></label><button type="button" class="aibtn" id="dlAiSave">保存</button></div>
-          <div class="ocvnote" id="dlAiState">与 OCV / 开发测试共用同一个模型偏好；Key 在服务端，无需填写。</div>
+          <div class="ocvnote" id="dlAiState">与 OCV / AI 模块共用同一个模型偏好；Key 在服务端，无需填写。</div>
         </div>
         <div style="margin:10px 0 8px">
           <div style="font-size:12px;color:#5a6b7a;margin-bottom:4px">补充条件（选填，会一起发给 AI）</div>
           <textarea id="dlAiQ" rows="2" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cfd8e3;border-radius:8px;font:inherit;font-size:13px;line-height:1.5" placeholder="例：这批是 6F叠片 新品试产；怀疑隔膜来料；24 小时内要给出隔离范围；已停线；目标把不良压到 1% 以下"></textarea>
         </div>
-        <div class="aio" id="dlAiOut"><div class="ainote">结合上面识别到的相似历史案例，给出四段改善建议：问题判断 / 立即处置 / 根因验证 / 长期改善。空白补充条件也能用。</div></div>
+        <div class="aio" id="dlAiOut"><div class="ainote">结合下方推荐里的相似历史案例，给出四段改善建议：问题判断 / 立即处置 / 根因验证 / 长期改善。空白补充条件也能用。</div></div>
       </div>
+      <div id="dlout"><div class="pcnone">输入异常现象后点「分析并推荐方案」，会给出可能原因、推荐长期措施、应急处置和相似历史案例</div></div>
     </div>
   </section>
   </section>
   <section id="devhold" hidden>
     <div class="pcbox">
       <div class="aiblk" style="margin-top:0;border-top:0;padding-top:0">
-        <div class="aihd"><b>AI 分析 · 开发测试</b><span class="aitag">GLM 优先 · 豆包兜底</span><button type="button" class="aibtn" id="devAiGo">让 AI 分析</button><button type="button" class="aibtn" id="devAiCfgBtn">模型</button></div>
+        <div class="aihd"><b>AI 分析</b><span class="aitag">GLM 优先 · 豆包兜底</span><button type="button" class="aibtn" id="devAiGo">让 AI 分析</button><button type="button" class="aibtn" id="devAiCfgBtn">模型</button></div>
         <div class="aicfg" id="devAiCfg" hidden>
           <div class="airow"><label>模型<select id="devAiModel"><option value="auto">自动（GLM 优先，超时切豆包）</option><option value="glm-4.7-flash">GLM-4.7-Flash（免费）</option><option value="glm-4.5-flash">GLM-4.5-Flash（免费）</option><option value="glm-5.3-flash">GLM-5.3-Flash（付费，更准）</option><option value="__doubao">豆包 Seed 2.2（火山方舟）</option></select></label><button type="button" class="aibtn" id="devAiSave">保存</button></div>
           <div class="ocvnote" id="devAiState">与 OCV / 异常模块共用同一个模型偏好；Key 在服务端，无需填写。</div>
@@ -2176,14 +2183,14 @@ function dlRun(){
     + '<div class="dlsumR">范围 <b>'+esc(scope)+'</b> · 涉及 <b>'+Object.keys(mods).length+'</b> 个型号 · 主要工序 <b>'+procTop.map(esc).join(' / ')+'</b> · 最高吻合 <b>'+res[0].pct+'%</b></div></div>';
   if(packed.length < 5) h += '<div class="dlnote">⚠ 相似样本只有 '+packed.length+' 条，推荐结果参考价值有限，建议换个更通用的说法（如“零压”“自燃”）再查一次</div>';
 
-  h += '<div class="dlblk"><div class="dlbt">可能原因 <em>历史同类异常里最常出现的归因</em></div>'
-    + dlMeasures(causes, 5, '原因') + '</div>';
+  h += '<div class="dlblk dlfold"><div class="dlbt dlfoldH">可能原因 <em>历史同类异常里最常出现的归因</em><span class="dlchev">\u25be</span></div>'
+    + '<div class="dlfoldB" hidden>' + dlMeasures(causes, 5, '原因') + '</div></div>';
 
-  h += '<div class="dlblk"><div class="dlbt">推荐处理方案 · 长期措施 <em>按历史复用次数排序 + 工序一致</em></div>'
-    + dlMeasures(longs, 6, '长期措施') + '</div>';
+  h += '<div class="dlblk dlfold"><div class="dlbt dlfoldH">推荐处理方案 · 长期措施 <em>按历史复用次数排序 + 工序一致</em><span class="dlchev">\u25be</span></div>'
+    + '<div class="dlfoldB" hidden>' + dlMeasures(longs, 6, '长期措施') + '</div></div>';
 
-  h += '<div class="dlblk"><div class="dlbt">应急处置 · 临时措施 <em>先止住不良下转</em></div>'
-    + dlMeasures(temps, 4, '临时措施') + '</div>';
+  h += '<div class="dlblk dlfold"><div class="dlbt dlfoldH">应急处置 · 临时措施 <em>先止住不良下转</em><span class="dlchev">\u25be</span></div>'
+    + '<div class="dlfoldB" hidden>' + dlMeasures(temps, 4, '临时措施') + '</div></div>';
 
   const nCase = Math.min(packed.length, 8);
   h += '<div class="dlblk dlfold'+(dlCaseOpen?' open':'')+'"><div class="dlbt dlfoldH">相似历史案例 <em>共 '+nCase+' 条最像的记录 · 点击展开</em><span class="dlchev">\u25be</span></div>'
@@ -2229,15 +2236,17 @@ if(dlRoot){
     if(dp){ const v = dp.getAttribute('data-dlp'); dlSel = (v === 'all') ? '' : v; dlRun(); return; }
     const fh = e.target.closest ? e.target.closest('.dlfoldH') : null;
     if(fh){
-      dlCaseOpen = !dlCaseOpen;
       const blk = fh.parentElement;
-      if(blk) blk.classList.toggle('open', dlCaseOpen);
       const b = blk ? blk.querySelector('.dlfoldB') : null;
-      if(b) b.hidden = !dlCaseOpen;
-      const em = fh.querySelector('em');
-      if(em){
-        const nC = b ? b.querySelectorAll('.dlcase').length : 0;
-        em.textContent = '共 ' + nC + ' 条最像的记录 · ' + (dlCaseOpen ? '点击收起' : '点击展开');
+      const isOpen = blk ? blk.classList.toggle('open') : false;
+      if(b) b.hidden = !isOpen;
+      if(blk && blk.querySelector('.dlcase')){
+        dlCaseOpen = isOpen;
+        const em = fh.querySelector('em');
+        if(em){
+          const nC = b ? b.querySelectorAll('.dlcase').length : 0;
+          em.textContent = '共 ' + nC + ' 条最像的记录 · ' + (isOpen ? '点击收起' : '点击展开');
+        }
       }
       return;
     }
@@ -3603,14 +3612,14 @@ function render(){
   if(elAnl) elAnl.hidden = !isAnl;
   const elDevHold = document.getElementById('devhold');
   if(elDevHold) elDevHold.hidden = !isDevTab;
-  if(elRules) elRules.hidden = isPm || isSemi || isAnl;
+  if(elRules) elRules.hidden = isPm || isSemi || isAnl || isDevTab;
   const elDev = document.getElementById('devlab');
   if(elDev) elDev.hidden = !isDev;
   if(elSemi) elSemi.hidden = !isSemi;
 
   if(isDevTab){
     try{ pcaEnsure(); }catch(e){}
-    elHint.innerHTML = '<span>开发测试 · AI 分析 · 基于全库 <b>'+(PCA_ROWS.length||2700)+'</b> 条异常台账 + <b>'+(DATA.length||96)+'</b> 个在用型号 · 可加补充条件 · 结果仅供参考</span>';
+    elHint.innerHTML = '<span>AI 模块 · AI 分析 · 基于全库 <b>'+(PCA_ROWS.length||2700)+'</b> 条异常台账 + <b>'+(DATA.length||96)+'</b> 个在用型号 · 可加补充条件 · 结果仅供参考</span>';
     return;
   }
 
@@ -3623,7 +3632,7 @@ function render(){
 
   if(isDev){
     pcaEnsure();
-    elHint.innerHTML = '<span>开发测试 · 异常智能推荐 · 基于 <b>'+(PCA_ROWS.length||2700)+'</b> 条历史异常的原因与措施自动汇总 · 结果仅供参考</span>';
+    elHint.innerHTML = '<span>AI 模块 · 异常智能推荐 · 基于 <b>'+(PCA_ROWS.length||2700)+'</b> 条历史异常的原因与措施自动汇总 · 结果仅供参考</span>';
     dlApplyLock();
     return;
   }
