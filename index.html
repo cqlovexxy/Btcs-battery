@@ -1022,7 +1022,7 @@ body.pmonly #pm{display:block !important}
             <div class="airow"><label>模型<select id="aiModel"><option value="glm-4.7-flash">GLM-4.7-Flash（免费）</option><option value="glm-4.5-flash">GLM-4.5-Flash（免费）</option><option value="glm-5.3-flash">GLM-5.3-Flash（付费，更准）</option><option value="__doubao">豆包 Seed（火山方舟）</option></select></label><button type="button" class="aibtn" id="aiSave">保存</button><button type="button" class="aibtn" id="aiDel">清除</button></div>
             <label>补充说明（选填，如近期换料/设备异常）<textarea id="aiNote" placeholder="例：本月换了新批电解液；3 号线换了新夹具"></textarea></label>
             <label>接口地址（留空=默认 Worker 代理）<input id="aiBase" type="text" autocomplete="off" placeholder="默认走本厂 Worker 代理，一般留空"></label>
-            <div class="airow"><label>豆包（火山方舟）Key<input id="aiArkKey" type="password" autocomplete="off" placeholder="选豆包模型时填方舟的 API Key"></label></div>
+            <div class="airow"><label>豆包（火山方舟）Key（选填）<input id="aiArkKey" type="password" autocomplete="off" placeholder="可留空，默认代理已内置"></label></div>
             <label>豆包模型 ID（选豆包时生效）<input id="aiArkModel" type="text" autocomplete="off" placeholder="doubao-seed-2-2-turbo-261215 或 ep-xxxxxxxx"></label>
             <div class="ocvnote" id="aiState">Key 只保存在本机浏览器，不会上传到本站。</div>
             <details class="aiwrk"><summary>直连报「Failed to fetch」？点这里看免费的 Worker 代理代码</summary><pre id="aiWrkCode">export default {
