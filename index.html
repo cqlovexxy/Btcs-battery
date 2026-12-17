@@ -427,6 +427,8 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
 .ocvtab td.ok{color:#0b6a5d;font-weight:600}
 .ocvtab td.wr{color:#b45309;font-weight:600}
 .ocvtab td.mut{color:#9aa8a4}
+.ocvtr{background:#fff;border:1px solid #e6ecea;border-radius:10px;padding:8px 6px 4px}
+.ocvtr canvas{display:block;width:100%;height:206px}
 
   #semi table.rtable { min-width: 1020px; }
   #semi table.rtable th, #semi table.rtable td { white-space: nowrap; font-size: 12px; padding: 7px 9px; }
@@ -984,6 +986,14 @@ body.pmonly #pm{display:block !important}
     </div>
     <div class="plqcard" id="ocvDetailCard" hidden>
       <div id="ocvDetail"></div>
+    </div>
+    <div class="plqcard">
+      <div class="plttl">批次趋势 · 低压率与投入量</div>
+      <div class="plthint">全部批次按日期分组：柱为 OCV1 投入数（左轴），线与点为 OCV1 / OCV2 低压率（右轴）；「按批次」逐批打点、叠加滚动均值线；纵轴按分位取上限，超限点在顶部以 ▲ 标出。</div>
+      <div class="ocvf" id="ocvTrendSw"></div>
+      <div class="ocvtr"><canvas id="ocvTrCv"></canvas></div>
+      <div class="ocvlg"><span><i style="background:#cfe8e1"></i>OCV1 投入</span><span><i style="background:#0f5f56"></i>OCV1 低压率</span><span><i style="background:#b45309"></i>OCV2 低压率</span></div>
+      <div class="ocvnote" id="ocvTrNote">—</div>
     </div>
     <div class="plqcard">
       <div class="plttl">低压率排行</div>
@@ -4038,7 +4048,7 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
     if(!b) return;
     lf = b.getAttribute('data-l');
     [].forEach.call(linesBox.querySelectorAll('button'), function(x){ x.classList.toggle('on', x === b); });
-    render(); rank();
+    render(); rank(); drawTrend();
   });
 
   function search(q){
@@ -4255,7 +4265,190 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
   document.getElementById('ocvClr').addEventListener('click', function(){ inp.value=''; out.innerHTML=''; det.innerHTML=''; detCard.hidden = true; cur = null; inp.focus(); });
   var q0 = (location.search.match(/[?&]ocv=([^&]*)/) || [])[1];
   if(q0){ inp.value = decodeURIComponent(q0.replace(/\+/g,' ')); render(); }
-  window.addEventListener('resize', function(){ if(cur) draw(); });
+  // ===== 批次趋势组合图 =====
+  var trCv = document.getElementById('ocvTrCv');
+  var trNote = document.getElementById('ocvTrNote');
+  var trSw = document.getElementById('ocvTrendSw');
+  var tMode = 'w';
+  trSw.innerHTML = '<button data-t="w" class="on">按周</button><button data-t="m">按月</button><button data-t="b">按批次</button>';
+  trSw.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-t]');
+    if(!b) return;
+    tMode = b.getAttribute('data-t');
+    [].forEach.call(trSw.querySelectorAll('button'), function(x){ x.classList.toggle('on', x === b); });
+    drawTrend();
+  });
+
+  function aggTrend(){
+    var src = FLAT.filter(inLine);
+    if(tMode === 'b'){
+      var pts = src.slice().sort(byDate).map(function(o){ return {d:o.d, r1:rate(o.l1,o.i1), r2:rate(o.l2,o.i2)}; });
+      return {type:'b', pts:pts};
+    }
+    var map = {}, arr = [];
+    src.forEach(function(o){
+      var p = String(o.d||'').split('-');
+      if(p.length < 3) return;
+      var key, lbl;
+      if(tMode === 'm'){ key = p[0] + '-' + p[1]; lbl = p[1] + '月'; }
+      else {
+        var dt = new Date(Date.UTC(+p[0], +p[1]-1, +p[2]));
+        var wd = (dt.getUTCDay() + 6) % 7;
+        dt.setUTCDate(dt.getUTCDate() - wd);
+        key = dt.toISOString().slice(0,10);
+        lbl = p[1] + '/' + p[2];
+      }
+      if(!map[key]){ map[key] = {key:key, lbl:lbl, i1:0, l1:0, i2:0, l2:0, n:0}; arr.push(map[key]); }
+      var b = map[key];
+      b.n++;
+      if(o.i1 != null) b.i1 += o.i1;
+      if(o.l1 != null) b.l1 += o.l1;
+      if(o.i2 != null) b.i2 += o.i2;
+      if(o.l2 != null) b.l2 += o.l2;
+    });
+    arr.sort(function(a,b){ return a.key < b.key ? -1 : a.key > b.key ? 1 : 0; });
+    arr.forEach(function(b){ b.r1 = b.i1 ? b.l1/b.i1*100 : null; b.r2 = b.i2 ? b.l2/b.i2*100 : null; });
+    return {type:'g', arr:arr};
+  }
+
+  function drawTrend(){
+    if(!trCv) return;
+    var W = trCv.clientWidth || 320, H = 206, dpr = window.devicePixelRatio || 1;
+    trCv.width = Math.round(W*dpr); trCv.height = Math.round(H*dpr);
+    var ctx = trCv.getContext('2d');
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,W,H);
+    var data = aggTrend();
+    var padL = 38, padR = 34, padT = 12, padB = 22;
+    var iw = W - padL - padR, ih = H - padT - padB;
+    var isB = data.type === 'b';
+    var items = isB ? data.pts : data.arr;
+    var n = items.length;
+    if(!n){ ctx.fillStyle = '#9aa8a4'; ctx.font = '11px sans-serif'; ctx.fillText('暂无数据', padL, H/2); return; }
+    var maxN = 0, cnt = 0, vals = [];
+    items.forEach(function(it){
+      if(it.r1 != null) vals.push(it.r1);
+      if(it.r2 != null) vals.push(it.r2);
+      if(!isB){ if(it.i1 > maxN) maxN = it.i1; cnt += it.n; }
+    });
+    if(isB) cnt = n;
+    vals.sort(function(a,b){ return a-b; });
+    var realMax = vals.length ? vals[vals.length-1] : 1;
+    var qq = isB ? 0.95 : 0.9;
+    var soft = vals.length ? vals[Math.floor((vals.length-1)*qq)] * (isB ? 1.5 : 2.2) : 1;
+    var maxP = Math.max(1, Math.min(realMax*1.08, Math.max(2.5, soft)));
+    maxN = Math.max(maxN, 1);
+    function X(i){ return n <= 1 ? padL + iw/2 : padL + iw*i/(n-1); }
+    function YP(v){ var t = v > maxP ? maxP : v; return padT + ih - ih*(t/maxP); }
+    function YN(v){ return padT + ih - ih*(v/maxN); }
+    ctx.font = '10px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
+    ctx.strokeStyle = '#eef2f1'; ctx.lineWidth = 1;
+    for(var k=0;k<=4;k++){
+      var y = padT + ih*k/4;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W-padR, y); ctx.stroke();
+      var pv = maxP*(1-k/4);
+      ctx.fillStyle = '#9aa8a4';
+      ctx.fillText((pv<10?pv.toFixed(2):pv.toFixed(1))+'%', 2, y+3);
+      if(!isB){
+        var nv = maxN*(1-k/4);
+        var nstr = nv >= 10000 ? (nv/10000).toFixed(1)+'万' : (nv >= 1000 ? (nv/1000).toFixed(1)+'k' : String(Math.round(nv)));
+        ctx.fillStyle = '#b9c6c2';
+        ctx.fillText(nstr, W-padR+4, y+3);
+      }
+    }
+    if(!isB){
+      var bw = Math.max(1.5, iw/n*0.6);
+      items.forEach(function(it,i){
+        var x = X(i);
+        ctx.fillStyle = '#cfe8e1';
+        var top = YN(it.i1 || 0);
+        ctx.fillRect(x - bw/2, top, bw, padT + ih - top);
+      });
+    }
+    function series(key, color, dots){
+      if(!isB){
+        ctx.strokeStyle = color; ctx.lineWidth = 1.7; ctx.beginPath();
+        var started = false;
+        items.forEach(function(it,i){
+          var v = it[key];
+          if(v == null){ started = false; return; }
+          if(!started){ ctx.moveTo(X(i), YP(v)); started = true; }
+          else ctx.lineTo(X(i), YP(v));
+        });
+        ctx.stroke();
+      }
+      if(!dots) return;
+      ctx.fillStyle = color;
+      items.forEach(function(it,i){
+        var v = it[key];
+        if(v == null) return;
+        ctx.beginPath(); ctx.arc(X(i), YP(v), isB ? 1.1 : 2, 0, Math.PI*2); ctx.fill();
+      });
+    }
+    if(isB){
+      ctx.globalAlpha = 0.22;
+      series('r1', '#0f5f56', true);
+      series('r2', '#b45309', true);
+      ctx.globalAlpha = 1;
+      var win = Math.max(9, Math.round(n/60));
+      var ma = function(key){
+        var out = [];
+        for(var i=0;i<n;i++){
+          var s = 0, c = 0;
+          for(var j=Math.max(0,i-win+1); j<=i; j++){ var v = items[j][key]; if(v != null){ s += v; c++; } }
+          out.push(c ? s/c : null);
+        }
+        return out;
+      };
+      var m1 = ma('r1'), m2 = ma('r2');
+      function maLine(vals, color){
+        ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+        var started = false;
+        vals.forEach(function(v,i){
+          if(v == null){ started = false; return; }
+          if(!started){ ctx.moveTo(X(i), YP(v)); started = true; }
+          else ctx.lineTo(X(i), YP(v));
+        });
+        ctx.stroke();
+      }
+      maLine(m1, '#0f5f56');
+      maLine(m2, '#b45309');
+    } else {
+      series('r1', '#0f5f56', n <= 60);
+      series('r2', '#b45309', n <= 60);
+    }
+    var clipped = false;
+    [['r1','#0f5f56'],['r2','#b45309']].forEach(function(pair){
+      items.forEach(function(it,i){
+        var v = it[pair[0]];
+        if(isB || v == null || v <= maxP) return;
+        clipped = true;
+        ctx.fillStyle = pair[1];
+        ctx.beginPath();
+        ctx.moveTo(X(i), padT - 1);
+        ctx.lineTo(X(i) - 3.2, padT + 4);
+        ctx.lineTo(X(i) + 3.2, padT + 4);
+        ctx.closePath();
+        ctx.fill();
+      });
+    });
+    ctx.fillStyle = '#9aa8a4';
+    var step = Math.max(1, Math.ceil(n/6));
+    for(var i=0;i<n;i+=step){
+      var lbl = isB ? String(items[i].d||'').slice(5).replace('-','/') : items[i].lbl;
+      var tw = ctx.measureText(lbl).width;
+      ctx.fillText(lbl, Math.min(W-padR-tw+8, Math.max(padL, X(i)-tw/2)), H-6);
+    }
+    if(trNote){
+      var tip = clipped ? ' · ▲ 为超出纵轴上限的点（数值见下表明细）' : '';
+      trNote.textContent = (isB
+        ? ('按批次时间顺序 · 共 ' + n + ' 个批次 · 细点为单批、粗线为 ' + win + ' 批滚动均值')
+        : ((tMode === 'w' ? '按周汇总 · ' : '按月汇总 · ') + n + (tMode === 'w' ? ' 周' : ' 个月') + ' · 覆盖 ' + cnt + ' 个批次 · 比率为该区间合计低压÷合计投入')) + tip;
+    }
+  }
+
+  window.addEventListener('resize', function(){ if(cur) draw(); drawTrend(); });
+  drawTrend();
   rank();
 })();
 </script>
