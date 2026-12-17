@@ -5150,7 +5150,7 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
     var timer = ctl ? setTimeout(function(){ ctl.abort(); }, 60000) : null;
     return fetch(aiUrl(), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + aiGetKey() },
+      headers: (function(){ var k = aiGetKey(); var o = { 'Content-Type': 'application/json' }; if(k) o['Authorization'] = 'Bearer ' + k; return o; })(),
       body: JSON.stringify({ model: model, messages: messages, temperature: 0.3, stream: false }),
       signal: ctl ? ctl.signal : undefined
     }).then(function(r){
@@ -5170,8 +5170,6 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
   if(aiElWrkCopy){ aiElWrkCopy.onclick = function(){ var t = (document.getElementById('aiWrkCode') || {}).innerText || ''; try{ navigator.clipboard.writeText(t); aiElWrkCopy.textContent = '已复制'; setTimeout(function(){ aiElWrkCopy.textContent = '复制代码'; }, 1600); }catch(e){ aiElWrkCopy.textContent = '复制失败，请手动选中'; } }; }
   if(aiElGo){
     aiElGo.onclick = function(){
-      var key = aiGetKey();
-      if(!key){ aiElCfg.hidden = false; aiElKey.focus(); aiState('先填一个智谱 API Key（免费模型不扣钱）'); return; }
       aiElGo.disabled = true;
       aiElGo.textContent = '分析中…';
       aiElOut.innerHTML = '<div class="ainote">正在调用模型，约 5-15 秒…</div>';
