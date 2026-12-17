@@ -930,6 +930,18 @@ body.pmonly #pm{display:block !important}
         </div>
       </div>
       <div id="dlout"><div class="pcnone">输入异常现象后点「分析并推荐方案」，会给出可能原因、推荐长期措施、应急处置和相似历史案例</div></div>
+      <div class="aiblk" style="margin-top:16px">
+        <div class="aihd"><b>AI 分析 · 改善建议</b><span class="aitag">异常处理 · GLM 优先 · 豆包兜底</span><button type="button" class="aibtn" id="dlAiGo">让 AI 分析</button><button type="button" class="aibtn" id="dlAiCfgBtn">模型</button></div>
+        <div class="aicfg" id="dlAiCfg" hidden>
+          <div class="airow"><label>模型<select id="dlAiModel"><option value="auto">自动（GLM 优先，超时切豆包）</option><option value="glm-4.7-flash">GLM-4.7-Flash（免费）</option><option value="glm-4.5-flash">GLM-4.5-Flash（免费）</option><option value="glm-5.3-flash">GLM-5.3-Flash（付费，更准）</option><option value="__doubao">豆包 Seed 2.2（火山方舟）</option></select></label><button type="button" class="aibtn" id="dlAiSave">保存</button></div>
+          <div class="ocvnote" id="dlAiState">与 OCV / 开发测试共用同一个模型偏好；Key 在服务端，无需填写。</div>
+        </div>
+        <div style="margin:10px 0 8px">
+          <div style="font-size:12px;color:#5a6b7a;margin-bottom:4px">补充条件（选填，会一起发给 AI）</div>
+          <textarea id="dlAiQ" rows="2" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cfd8e3;border-radius:8px;font:inherit;font-size:13px;line-height:1.5" placeholder="例：这批是 6F叠片 新品试产；怀疑隔膜来料；24 小时内要给出隔离范围；已停线；目标把不良压到 1% 以下"></textarea>
+        </div>
+        <div class="aio" id="dlAiOut"><div class="ainote">结合上面识别到的相似历史案例，给出四段改善建议：问题判断 / 立即处置 / 根因验证 / 长期改善。空白补充条件也能用。</div></div>
+      </div>
     </div>
   </section>
   </section>
@@ -5456,6 +5468,120 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
       step();
     };
   }
+
+/* ---------- 异常处理 · AI 分析（基于本页相似案例做归纳） ---------- */
+function dlDigest(qs){
+  const qn = dlNorm(qs);
+  const det = dlDetect(qn);
+  const res = dlQuery(qs);
+  if(!res.length) return '';
+  let pool = det.procs.length ? res.filter(function(x){ return det.procs.indexOf(x.r.pb) >= 0; }) : res;
+  let fell = false, fellN = pool.length;
+  if(det.procs.length && pool.length < 3 && res.length > pool.length){ pool = res; fell = true; }
+  let prefer = '';
+  if(det.procs.length > 1 && !fell){
+    const c0 = pool.filter(function(x){ return x.r.pb === det.procs[0]; }).length;
+    if(c0 >= 3){ pool = pool.filter(function(x){ return x.r.pb === det.procs[0]; }); prefer = det.procs[0]; }
+  }
+  const top = pool.filter(function(x){ return x.pct >= 32; }).slice(0, 40);
+  const packed = top.length ? top : pool.slice(0, 8);
+  const causes = dlAgg(packed, 'r'), longs = dlAgg(packed, 'gg'), temps = dlAgg(packed, 't');
+  const procCnt = {}, mods = {};
+  packed.forEach(function(x){
+    const k = x.r.pb || '（未填）';
+    procCnt[k] = (procCnt[k] || 0) + 1;
+    mods[x.r.mu] = 1;
+  });
+  const procTop = Object.keys(procCnt).sort(function(a,b){ return procCnt[b] - procCnt[a]; }).slice(0, 3);
+  const out = [];
+  out.push('【异常描述】' + qs);
+  out.push('【识别工序】' + (prefer || det.procs.join(' / ') || '未识别') + '（' + (det.why || '未识别') + '）' + (fell ? ('；该工序相似样本仅 ' + fellN + ' 条，已放开全部工序') : ''));
+  out.push('【相似样本】' + packed.length + ' 条历史异常，涉及 ' + Object.keys(mods).length + ' 个型号，主要工序 ' + procTop.join(' / ') + '，最高吻合 ' + res[0].pct + '%');
+  function fmt(list, n, label){
+    if(!list.length){ out.push('【' + label + '】无'); return; }
+    out.push('【' + label + '】' + list.slice(0, n).map(function(g, i){
+      const pbt = dlPbTag(g.pb);
+      return (i + 1) + '. ' + g.full + '（' + g.n + ' 条' + (pbt ? ('，工序 ' + pbt) : '') + '）';
+    }).join('；'));
+  }
+  fmt(causes, 5, '历史归因·按吻合度');
+  fmt(longs, 5, '历史长期措施');
+  fmt(temps, 4, '历史临时措施');
+  const cases = packed.slice(0, 5).map(function(x){
+    const r = x.r;
+    return r.mu + (r.dt ? ('·' + r.dt) : '') + '：现象 ' + String(r.x || '').slice(0, 50) + '；原因 ' + String(r.r || '').slice(0, 50) + '；长期 ' + String(r.gg || '').slice(0, 50);
+  });
+  if(cases.length) out.push('【最相似案例】' + cases.join(' | '));
+  return out.join('\n');
+}
+
+var AI_SYS_DL = '你是电芯工厂的制程/品质工程师（PE）助手，负责把一条异常现象和相似历史案例转成可执行的处置与改善方案。'
+  + '只依据用户给的数据判断，不编造数字，不重复原始数据本身。'
+  + '输出严格分四段，段首依次为「一、问题判断」「二、立即处置」「三、根因验证」「四、长期改善」，每段 2-4 条，每条一行以“- ”开头。'
+  + '问题判断要点明最可能的 2-3 条机理并给出优先级。立即处置要写隔离范围、停线与返工动作、时限。'
+  + '根因验证写清查哪张记录、测什么、抽多少只、判据多少。长期改善写措施 + 责任部门 + 频次 + 验证指标。'
+  + '全文 420 字以内，中文，不要客套话。';
+
+var dlAiGo = document.getElementById('dlAiGo'), dlAiOut = document.getElementById('dlAiOut'),
+    dlAiQ = document.getElementById('dlAiQ'), dlAiModel = document.getElementById('dlAiModel'),
+    dlAiCfg = document.getElementById('dlAiCfg'), dlAiCfgBtn = document.getElementById('dlAiCfgBtn'),
+    dlAiSave = document.getElementById('dlAiSave'), dlAiState = document.getElementById('dlAiState');
+if(dlAiModel){ try{ var _lm = localStorage.getItem('btcs_ai_model') || 'auto'; var _okl = false; for(var _li = 0; _li < dlAiModel.options.length; _li++){ if(dlAiModel.options[_li].value === _lm) _okl = true; } dlAiModel.value = _okl ? _lm : 'auto'; }catch(e){} }
+if(dlAiCfgBtn && dlAiCfg){ dlAiCfgBtn.onclick = function(){ dlAiCfg.hidden = !dlAiCfg.hidden; }; }
+if(dlAiSave && dlAiModel){ dlAiSave.onclick = function(){
+  try{ localStorage.setItem('btcs_ai_model', dlAiModel.value); }catch(e){}
+  if(aiElModel){ aiElModel.value = dlAiModel.value; }
+  if(typeof devAiModel !== 'undefined' && devAiModel){ devAiModel.value = dlAiModel.value; }
+  var _t = ''; try{ _t = dlAiModel.options[dlAiModel.selectedIndex].text; }catch(e){}
+  if(dlAiState) dlAiState.textContent = '已保存：' + _t;
+}; }
+
+if(dlAiGo && dlAiOut){
+  dlAiGo.onclick = function(){
+    var label = dlAiGo.textContent;
+    var qs = String((document.getElementById('dlq') || {}).value || '').trim();
+    if(!qs){
+      dlAiOut.innerHTML = '<div class="aiwarn">先在最上面的框里描述异常现象，再点这里让 AI 分析。</div>';
+      return;
+    }
+    dlAiGo.disabled = true;
+    dlAiGo.textContent = '分析中…';
+    dlAiOut.innerHTML = '<div class="ainote">正在调用模型，约 10-40 秒…</div>';
+    var ctx = '';
+    try{ ctx = dlDigest(qs); }catch(err){ ctx = ''; }
+    if(!ctx){ dlAiOut.innerHTML = '<div class="aiwarn">没找到相似历史异常，AI 缺少依据。换个说法（如“零压”“自燃”“槽印不居中”）再试。</div>'; dlAiGo.disabled = false; dlAiGo.textContent = label; return; }
+    if(dlAiModel && aiElModel){ aiElModel.value = dlAiModel.value; }
+    var note = String((dlAiQ && dlAiQ.value) || '').trim();
+    var user = '以下是工厂 2026 年异常台账里与本次异常最相似的历史记录汇总：\n' + ctx + (note ? ('\n【补充条件】' + note) : '') + '\n\n请按四段结构给出处置与改善建议。';
+    var msgs = [{ role: 'system', content: AI_SYS_DL }, { role: 'user', content: user }];
+    var chain = aiChain();
+    var i = 0;
+    function done(){ dlAiGo.disabled = false; dlAiGo.textContent = label || '让 AI 分析'; }
+    function fail(e){
+      var m = (e && e.name === 'AbortError') ? '请求超时' : (e && e.message ? e.message : String(e));
+      var hint = /Failed to fetch|NetworkError|Load failed/i.test(m)
+        ? '网络到代理（ai.2027110.xyz）暂时不通，稍后重试。'
+        : 'GLM 与豆包都已试过，多为免费档排队，等 1-2 分钟再点。';
+      dlAiOut.innerHTML = '<div class="aiwarn">调用失败：' + aiEsc(m) + '<br>' + hint + '</div>';
+      done();
+    }
+    function step(){
+      if(i >= chain.length){ fail(new Error('所有模型都不可用')); return; }
+      var model = chain[i++];
+      var lastOne = (i >= chain.length);
+      aiCall(model, msgs, false, lastOne ? 90000 : 35000).then(function(res){
+        var foot = '模型 ' + res.model + (res.usage ? (' · 本次约 ' + (res.usage.total_tokens || 0) + ' tokens') : '') + ' · 仅供参考，需人工确认';
+        dlAiOut.innerHTML = '<div class="aiout">' + aiEsc(res.text) + '</div><div class="ainote">' + aiEsc(foot) + '</div>';
+        done();
+      }).catch(function(e){
+        if(e.status === 404 || /model|not exist|invalid/i.test(e.message || '')){ step(); return; }
+        if(e.status === 429 || e.status === 504 || (e && e.name === 'AbortError') || /访问量|频繁|busy|rate|超时|timeout|timed out|aborted/i.test(e.message || '')){ if(i < chain.length){ step(); return; } }
+        fail(e);
+      });
+    }
+    step();
+  };
+}
 
   window.addEventListener('resize', function(){ if(cur) draw(); drawTrend(); drawCh(); });
   drawTrend();
