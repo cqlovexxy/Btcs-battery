@@ -903,7 +903,7 @@ body.pmonly #pm{display:block !important}
     <div class="pcsum" id="pcsum"></div>
     <div class="pcbox" id="anlAiBox" style="grid-column:1/-1">
       <div class="aiblk" style="margin-top:0;border-top:0;padding-top:0">
-        <div class="aihd"><b>AI 分析</b><span class="aitag">异常模块 · 智谱 GLM 免费档</span><button type="button" class="aibtn" id="anlAiGo">让 AI 分析</button></div>
+        <div class="aihd"><b>AI 分析</b><span class="aitag">异常模块 · GLM 优先 · 豆包兜底</span><button type="button" class="aibtn" id="anlAiGo">让 AI 分析</button></div>
         <div class="aio" id="anlAiOut"><div class="ainote">按当前筛选（型号 / 工序 / 部门 / 关键字 / 状态）统计异常分布后，让 AI 给出问题聚焦、根因假设、验证动作与改善措施。</div></div>
       </div>
     </div>
@@ -933,7 +933,22 @@ body.pmonly #pm{display:block !important}
     </div>
   </section>
   </section>
-  <section id="devhold" hidden></section>
+  <section id="devhold" hidden>
+    <div class="pcbox">
+      <div class="aiblk" style="margin-top:0;border-top:0;padding-top:0">
+        <div class="aihd"><b>AI 分析 · 开发测试</b><span class="aitag">GLM 优先 · 豆包兜底</span><button type="button" class="aibtn" id="devAiGo">让 AI 分析</button><button type="button" class="aibtn" id="devAiCfgBtn">模型</button></div>
+        <div class="aicfg" id="devAiCfg" hidden>
+          <div class="airow"><label>模型<select id="devAiModel"><option value="auto">自动（GLM 优先，超时切豆包）</option><option value="glm-4.7-flash">GLM-4.7-Flash（免费）</option><option value="glm-4.5-flash">GLM-4.5-Flash（免费）</option><option value="glm-5.3-flash">GLM-5.3-Flash（付费，更准）</option><option value="__doubao">豆包 Seed 2.2（火山方舟）</option></select></label><button type="button" class="aibtn" id="devAiSave">保存</button></div>
+          <div class="ocvnote" id="devAiState">与 OCV / 异常模块共用同一个模型偏好；Key 在服务端，无需填写。</div>
+        </div>
+        <div style="margin:10px 0 8px">
+          <div style="font-size:12px;color:#5a6b7a;margin-bottom:4px">补充条件（选填，会一起发给 AI）</div>
+          <textarea id="devAiQ" rows="3" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cfd8e3;border-radius:8px;font:inherit;font-size:13px;line-height:1.5" placeholder="例：新体系首次试产，关注注液量与化成；只分析 3F 叠片；两周内要出结论；目标低压率 ≤0.5%；正极换 NCM-19-02，负极不变"></textarea>
+        </div>
+        <div class="aio" id="devAiOut"><div class="ainote">按全库异常台账 + 在用型号体系，给出开发阶段的风险清单、验证项与量产前需固化的工艺条件。可在上面补充条件收敛范围。</div></div>
+      </div>
+    </div>
+  </section>
   <section id="specs" hidden></section>
   <section id="pairs" hidden>
     <div class="seg sub three" id="subseg">
@@ -1016,31 +1031,12 @@ body.pmonly #pm{display:block !important}
       <div class="plthint" id="ocvAdvWrap">按当前产线范围实时计算，只列影响最大的几条（型号 / 线体 / 批次 / 过程 / 长尾），按低压数贡献排序。</div>
       <div class="ocvadv" id="ocvAdv"></div>
         <div class="aiblk" id="aiBlk">
-          <div class="aihd"><b>AI 分析</b><span class="aitag">智谱 GLM 免费档</span><button type="button" class="aibtn" id="aiGo">让 AI 分析</button><button type="button" class="aibtn" id="aiCfgBtn">设置</button></div>
+          <div class="aihd"><b>AI 分析</b><span class="aitag">GLM 优先 · 豆包兜底</span><button type="button" class="aibtn" id="aiGo">让 AI 分析</button><button type="button" class="aibtn" id="aiCfgBtn">设置</button></div>
           <div class="aicfg" id="aiCfg" hidden>
-            <label>智谱 API Key<input id="aiKey" type="password" autocomplete="off" placeholder="粘贴 bigmodel.cn 的 API Key"></label>
-            <div class="airow"><label>模型<select id="aiModel"><option value="glm-4.7-flash">GLM-4.7-Flash（免费）</option><option value="glm-4.5-flash">GLM-4.5-Flash（免费）</option><option value="glm-5.3-flash">GLM-5.3-Flash（付费，更准）</option><option value="__doubao">豆包 Seed（火山方舟）</option></select></label><button type="button" class="aibtn" id="aiSave">保存</button><button type="button" class="aibtn" id="aiDel">清除</button></div>
+            <div class="airow"><label>模型<select id="aiModel"><option value="auto">自动（GLM 优先，超时切豆包）</option><option value="glm-4.7-flash">GLM-4.7-Flash（免费）</option><option value="glm-4.5-flash">GLM-4.5-Flash（免费）</option><option value="glm-5.3-flash">GLM-5.3-Flash（付费，更准）</option><option value="__doubao">豆包 Seed 2.2（火山方舟）</option></select></label><button type="button" class="aibtn" id="aiSave">保存</button></div>
             <label>补充说明（选填，如近期换料/设备异常）<textarea id="aiNote" placeholder="例：本月换了新批电解液；3 号线换了新夹具"></textarea></label>
-            <label>接口地址（留空=默认 Worker 代理）<input id="aiBase" type="text" autocomplete="off" placeholder="默认走本厂 Worker 代理，一般留空"></label>
-            <div class="airow"><label>豆包（火山方舟）Key（选填）<input id="aiArkKey" type="password" autocomplete="off" placeholder="可留空，默认代理已内置"></label></div>
             <label>豆包模型 ID（选豆包时生效）<input id="aiArkModel" type="text" autocomplete="off" placeholder="doubao-seed-2-2-turbo-261215 或 ep-xxxxxxxx"></label>
-            <div class="ocvnote" id="aiState">Key 只保存在本机浏览器，不会上传到本站。</div>
-            <details class="aiwrk"><summary>直连报「Failed to fetch」？点这里看免费的 Worker 代理代码</summary><pre id="aiWrkCode">export default {
-  async fetch(req) {
-    const cors = {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'POST,OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type,Authorization'
-    };
-    if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
-    const r = await fetch('https://open.bigmodel.cn/api/paas/v4/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': req.headers.get('Authorization') || '' },
-      body: await req.text()
-    });
-    return new Response(r.body, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });
-  }
-};</pre><button type="button" class="aibtn" id="aiWrkCopy">复制代码</button></details>
+            <div class="ocvnote" id="aiState">Key 已内置在服务端，不用填；本机只保存模型偏好。</div>
           </div>
           <div class="aio" id="aiOut"></div>
         </div>
@@ -3601,7 +3597,8 @@ function render(){
   if(elSemi) elSemi.hidden = !isSemi;
 
   if(isDevTab){
-    elHint.innerHTML = '<span>开发测试 · 预留模块 · 暂无内容</span>';
+    try{ pcaEnsure(); }catch(e){}
+    elHint.innerHTML = '<span>开发测试 · AI 分析 · 基于全库 <b>'+(PCA_ROWS.length||2700)+'</b> 条异常台账 + <b>'+(DATA.length||96)+'</b> 个在用型号 · 可加补充条件 · 结果仅供参考</span>';
     return;
   }
 
@@ -5103,26 +5100,37 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
   function aiArkGet(){ try{ return localStorage.getItem('btcs_ai_ark') || ''; }catch(e){ return ''; } }
   function aiArkModelGet(){ try{ return localStorage.getItem('btcs_ai_ark_model') || 'doubao-seed-2-2-turbo-261215'; }catch(e){ return 'doubao-seed-2-2-turbo-261215'; } }
   function aiModelPick(){
-    var v = (aiElModel && aiElModel.value) || 'glm-4.7-flash';
-    if(v === '__doubao'){
-      var m = String((document.getElementById('aiArkModel') || {}).value || '').trim();
-      return m || aiArkModelGet();
-    }
+    var v = (aiElModel && aiElModel.value) || 'auto';
+    if(v === '__doubao'){ return aiArkModelGet(); }
     return v;
+  }
+  // 自动档：GLM 免费档优先，超时/繁忙自动切豆包；用户选定模型则先试它，再兜底
+  function aiChain(){
+    var pick = aiModelPick();
+    var db = aiArkModelGet();
+    var glm = ['glm-4.7-flash', 'glm-4.5-flash'];
+    var chain;
+    if(!pick || pick === 'auto'){ chain = glm.concat([db]); }
+    else if(String(pick).toLowerCase().indexOf('doubao') === 0 || String(pick).indexOf('ep-') === 0){ chain = [pick].concat(glm); }
+    else { chain = [pick].concat(glm).concat([db]); }
+    var out = [];
+    chain.forEach(function(m){ if(m && out.indexOf(m) < 0) out.push(m); });
+    return out;
   }
   function aiState(t){ if(aiElState) aiElState.textContent = t; }
   if(aiElKey){ aiElKey.value = aiGetKey(); }
   var aiElBase = document.getElementById('aiBase');
   try{ if(aiElBase) aiElBase.value = localStorage.getItem('btcs_ai_base') || ''; }catch(e){}
-  try{ var _am = localStorage.getItem('btcs_ai_model'); if(_am && aiElModel) aiElModel.value = _am; }catch(e){}
+  try{ var _am = localStorage.getItem('btcs_ai_model'); if(_am && aiElModel){ var _okm = false; for(var _oi = 0; _oi < aiElModel.options.length; _oi++){ if(aiElModel.options[_oi].value === _am) _okm = true; } aiElModel.value = _okm ? _am : 'auto'; } }catch(e){}
   try{ var _ak = document.getElementById('aiArkKey'); if(_ak) _ak.value = aiArkGet(); }catch(e){}
   try{ var _amk = document.getElementById('aiArkModel'); if(_amk) _amk.value = aiArkModelGet(); }catch(e){}
   if(aiElBtn){ aiElBtn.onclick = function(){ aiElCfg.hidden = !aiElCfg.hidden; if(!aiElCfg.hidden && aiElKey) aiElKey.focus(); }; }
-  if(aiElSave){ aiElSave.onclick = function(){ aiSetKey(String(aiElKey.value || '').trim());
-    try{ var bv = String((aiElBase && aiElBase.value) || '').trim(); if(bv) localStorage.setItem('btcs_ai_base', bv); else localStorage.removeItem('btcs_ai_base'); }catch(e){} try{ localStorage.setItem('btcs_ai_model', aiElModel.value); }catch(e){}
-    try{ var akEl = document.getElementById('aiArkKey'); var akv = String((akEl && akEl.value) || '').trim(); if(akv) localStorage.setItem('btcs_ai_ark', akv); else localStorage.removeItem('btcs_ai_ark'); }catch(e){}
-    try{ var amEl = document.getElementById('aiArkModel'); var amv = String((amEl && amEl.value) || '').trim(); if(amv) localStorage.setItem('btcs_ai_ark_model', amv); }catch(e){} aiState(aiGetKey() ? '已保存（本机）· 模型 ' + aiElModel.value : '已清空 Key'); }; }
-  if(aiElDel){ aiElDel.onclick = function(){ aiSetKey(''); aiElKey.value = ''; aiState('已清除 Key'); }; }
+  if(aiElSave){ aiElSave.onclick = function(){
+    try{ localStorage.setItem('btcs_ai_model', aiElModel.value); }catch(e){}
+    try{ var amEl = document.getElementById('aiArkModel'); var amv = String((amEl && amEl.value) || '').trim(); if(amv) localStorage.setItem('btcs_ai_ark_model', amv); }catch(e){}
+    var _t = ''; try{ _t = aiElModel.options[aiElModel.selectedIndex].text; }catch(e){}
+    aiState('已保存：' + _t + '（Key 在服务端，无需填写）'); }; }
+  if(aiElDel){ aiElDel.onclick = function(){ aiSetKey(''); if(aiElKey) aiElKey.value = ''; aiState('已清除本机 Key'); }; }
 
   function aiCtx(){
     var src = FLAT.filter(inLine), out = [], d0 = '', d1 = '';
@@ -5167,9 +5175,9 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
 
   function aiEsc(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
-  function aiCall(model, messages, noThink){
+  function aiCall(model, messages, noThink, tmo){
     var ctl = ('AbortController' in window) ? new AbortController() : null;
-    var timer = ctl ? setTimeout(function(){ ctl.abort(); }, 90000) : null;
+    var timer = ctl ? setTimeout(function(){ ctl.abort(); }, tmo || 90000) : null;
     var payload = { model: model, messages: messages, temperature: 0.3, stream: false };
     if(!noThink) payload.thinking = { type: 'disabled' };
     return fetch(aiUrl(), {
@@ -5204,13 +5212,6 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
   if(aiElWrkCopy){ aiElWrkCopy.onclick = function(){ var t = (document.getElementById('aiWrkCode') || {}).innerText || ''; try{ navigator.clipboard.writeText(t); aiElWrkCopy.textContent = '已复制'; setTimeout(function(){ aiElWrkCopy.textContent = '复制代码'; }, 1600); }catch(e){ aiElWrkCopy.textContent = '复制失败，请手动选中'; } }; }
   if(aiElGo){
     aiElGo.onclick = function(){
-      var _pick = aiModelPick();
-      if((String(_pick).toLowerCase().indexOf('doubao') === 0 || String(_pick).toLowerCase().indexOf('ep-') === 0) && !aiArkGet() && String(aiUrl()).indexOf('2027110.xyz') < 0){
-        aiElCfg.hidden = false;
-        var _akEl = document.getElementById('aiArkKey'); if(_akEl) _akEl.focus();
-        aiState('豆包 Key 只在高亮自定义地址时才需要；用默认代理可留空（服务端已内置）。');
-        return;
-      }
       aiElGo.disabled = true;
       aiElGo.textContent = '分析中…';
       aiElOut.innerHTML = '<div class="ainote">正在调用模型，约 5-15 秒…</div>';
@@ -5218,19 +5219,19 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
       var note = String((aiElNote && aiElNote.value) || '').trim();
       var user = '以下是当前筛选范围的 OCV 低压数据：\n' + ctx + (note ? '\n【补充说明】' + note : '') + '\n\n请按四段结构给出改善建议。';
       var msgs = [{ role: 'system', content: AI_SYS }, { role: 'user', content: user }];
-      var chain = [aiModelPick()];
-      ['glm-4.7-flash', 'glm-4.5-flash'].forEach(function(m){ if(chain.indexOf(m) < 0) chain.push(m); });
+      var chain = aiChain();
       var i = 0;
       function step(){
         if(i >= chain.length){ finish(new Error('所有免费模型都不可用')); return; }
         var m = chain[i++];
-        aiCall(m, msgs).then(function(res){
+        var lastOne = (i >= chain.length);
+        aiCall(m, msgs, false, lastOne ? 90000 : 35000).then(function(res){
           var foot = '模型 ' + res.model + (res.usage ? ' · 本次约 ' + ((res.usage.total_tokens || 0)) + ' tokens' : '') + ' · 仅供参考，需人工确认';
           aiElOut.innerHTML = '<div class="aiout">' + aiEsc(res.text) + '</div><div class="ainote">' + aiEsc(foot) + '</div>';
           done();
         }).catch(function(e){
           if(e.status === 404 || /model|not exist|invalid/i.test(e.message || '')) { step(); return; }
-          if(e.status === 429 || (e && e.name === 'AbortError') || /访问量|频繁|busy|rate|超时/i.test(e.message || '')){ if(i < chain.length){ step(); return; } }
+          if(e.status === 429 || e.status === 504 || (e && e.name === 'AbortError') || /访问量|频繁|busy|rate|超时|timeout|timed out|aborted/i.test(e.message || '')){ if(i < chain.length){ step(); return; } }
           finish(e);
         });
       }
@@ -5238,7 +5239,7 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
         var m = (e && e.name === 'AbortError') ? '请求超时（90 秒）' : (e && e.message ? e.message : String(e));
         var hint = /Failed to fetch|NetworkError|Load failed/i.test(m)
           ? '网络到代理（ai.2027110.xyz）暂时不通，稍后重试；若一直失败，说明 Cloudflare 上的 btcs-ai Worker 被停用或域名解析异常。'
-          : '两个免费模型都已试过：多半是智谱免费档此刻排队/限额，等 1-2 分钟再点，或到设置换模型。';
+          : 'GLM 与豆包都已试过：多为免费档排队或网络抖动，等 1-2 分钟再点。';
         aiElOut.innerHTML = '<div class="aiwarn">调用失败：' + aiEsc(m) + '<br>' + hint + '</div>';
         done();
       }
@@ -5322,8 +5323,7 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
       var note = String((aiElNote && aiElNote.value) || '').trim();
       var user = '以下是工厂 2026 年异常台账在当前筛选下的汇总：\n' + ctx + (note ? ('\n【补充说明】' + note) : '') + '\n\n请按四段结构给出改善建议。';
       var msgs = [{ role: 'system', content: AI_SYS_ANL }, { role: 'user', content: user }];
-      var chain = [aiModelPick() || 'glm-4.7-flash'];
-      ['glm-4.7-flash', 'glm-4.5-flash'].forEach(function(m){ if(chain.indexOf(m) < 0) chain.push(m); });
+      var chain = aiChain();
       var i = 0;
       function done(){ anlAiGo.disabled = false; anlAiGo.textContent = label || '让 AI 分析'; }
       function fail(e){
@@ -5337,13 +5337,119 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
       function step(){
         if(i >= chain.length){ fail(new Error('所有免费模型都不可用')); return; }
         var model = chain[i++];
-        aiCall(model, msgs).then(function(res){
+        var lastOne = (i >= chain.length);
+        aiCall(model, msgs, false, lastOne ? 90000 : 35000).then(function(res){
           var foot = '模型 ' + res.model + (res.usage ? (' · 本次约 ' + (res.usage.total_tokens || 0) + ' tokens') : '') + ' · 仅供参考，需人工确认';
           anlAiOut.innerHTML = '<div class="aiout">' + aiEsc(res.text) + '</div><div class="ainote">' + aiEsc(foot) + '</div>';
           done();
         }).catch(function(e){
           if(e.status === 404 || /model|not exist|invalid/i.test(e.message || '')){ step(); return; }
-          if(e.status === 429 || /访问量|频繁|busy|rate/i.test(e.message || '')){ if(i < chain.length){ step(); return; } }
+          if(e.status === 429 || e.status === 504 || (e && e.name === 'AbortError') || /访问量|频繁|busy|rate|超时|timeout|timed out|aborted/i.test(e.message || '')){ if(i < chain.length){ step(); return; } }
+          fail(e);
+        });
+      }
+      step();
+    };
+  }
+
+  // ==================== AI 分析 · 开发测试 ====================
+  function devCtx(){
+    var rows = [];
+    try{ if(PCA_ROWS && PCA_ROWS.length) rows = PCA_ROWS; }catch(e){ rows = []; }
+    var out = [];
+    out.push('【台账规模】2026 年异常记录 ' + rows.length + ' 条；在用型号 ' + DATA.length + ' 个');
+    var openN = 0, overN = 0, pc = {}, cc = {}, dc = {}, mc = {}, mu = {}, ph = {};
+    rows.forEach(function(r){
+      if((r.cl || '').indexOf('未关闭') >= 0) openN++;
+      if(r.od) overN++;
+      if(r.pb) pc[r.pb] = (pc[r.pb] || 0) + 1;
+      if(r.cn) cc[r.cn] = (cc[r.cn] || 0) + 1;
+      (r.dep ? r.dep.split('·') : []).forEach(function(k){ if(k) dc[k] = (dc[k] || 0) + 1; });
+      var m = String(r.dt || '').slice(0, 7); if(/^\d{4}-\d{2}$/.test(m)) mc[m] = (mc[m] || 0) + 1;
+      if(r.mu) mu[r.mu] = (mu[r.mu] || 0) + 1;
+      var k = String(r.x || '').replace(/\s+/g, ' ').trim().slice(0, 20); if(k) ph[k] = (ph[k] || 0) + 1;
+    });
+    out.push('【状态】未关闭 ' + openN + ' 条，超期(>30 天) ' + overN + ' 条');
+    function top(o, n, label){
+      var a = Object.keys(o).map(function(k){ return [k, o[k]]; }).sort(function(x, y){ return y[1] - x[1]; }).slice(0, n);
+      if(a.length) out.push(label + a.map(function(x){ return x[0] + ' ' + x[1] + '条'; }).join('；'));
+    }
+    top(pc, 6, '【工序 TOP6】');
+    top(cc, 6, '【异常类别 TOP6】');
+    top(dc, 5, '【责任部门 TOP5】');
+    top(mu, 6, '【异常最多型号 TOP6】');
+    top(ph, 5, '【高频现象 TOP5】');
+    var mk = Object.keys(mc).sort().slice(-6);
+    if(mk.length) out.push('【月度·近 6 月】' + mk.map(function(m){ return m + ' ' + mc[m] + '条'; }).join('；'));
+    var pos = {}, neg = {}, li = 0, na = 0;
+    DATA.forEach(function(d){
+      var pp = String(d.p || '').trim(); if(pp) pos[pp] = (pos[pp] || 0) + 1;
+      var nn = String(d.n || '').trim(); if(nn) neg[nn] = (neg[nn] || 0) + 1;
+      var nm = String(d.m || '').toUpperCase();
+      if(nm.charAt(1) === 'N') na++; else li++;
+    });
+    var pa = Object.keys(pos).map(function(k){ return [k, pos[k]]; }).sort(function(x, y){ return y[1] - x[1]; }).slice(0, 8);
+    if(pa.length) out.push('【在用正极体系 TOP8】' + pa.map(function(x){ return x[0] + ' ' + x[1] + '型号'; }).join('；'));
+    var na2 = Object.keys(neg).map(function(k){ return [k, neg[k]]; }).sort(function(x, y){ return y[1] - x[1]; }).slice(0, 8);
+    if(na2.length) out.push('【在用负极体系 TOP8】' + na2.map(function(x){ return x[0] + ' ' + x[1] + '型号'; }).join('；'));
+    out.push('【体系构成】锂电型号 ' + li + ' 个、钠电型号 ' + na + ' 个');
+    return out.join('\n');
+  }
+
+  var AI_SYS_DEV = '你是锂/钠电芯工厂的资深工艺与研发（PE·R&D）助手，服务新品导入与试产阶段。'
+    + '只依据用户给出的台账统计与补充条件判断，不编造数字，不重复原始数据。'
+    + '输出严格分四段，段首依次为「一、开发阶段重点风险」「二、需要验证的项目与判据」「三、试产/小批量方案」「四、量产前必须固化的条件」，每段 2-4 条，每条一行以“- ”开头。'
+    + '验证项写清测什么、怎么测、判据多少（如注液量 ±0.3%、水分 ≤300ppm、OCV 压降 ≤5mV/7d、低压率 ≤0.5%、厚度 Cpk ≥1.33）。'
+    + '试产方案写清批量、分组与频次；固化条件写成具体工艺参数与管控点。全文 450 字以内，中文，不要客套话。';
+
+  var devAiGo = document.getElementById('devAiGo'), devAiOut = document.getElementById('devAiOut'),
+      devAiQ = document.getElementById('devAiQ'), devAiModel = document.getElementById('devAiModel'),
+      devAiCfg = document.getElementById('devAiCfg'), devAiCfgBtn = document.getElementById('devAiCfgBtn'),
+      devAiSave = document.getElementById('devAiSave'), devAiState = document.getElementById('devAiState');
+  if(devAiModel){ try{ var _dm = localStorage.getItem('btcs_ai_model') || 'auto'; var _okd = false; for(var _di = 0; _di < devAiModel.options.length; _di++){ if(devAiModel.options[_di].value === _dm) _okd = true; } devAiModel.value = _okd ? _dm : 'auto'; }catch(e){} }
+  if(devAiCfgBtn && devAiCfg){ devAiCfgBtn.onclick = function(){ devAiCfg.hidden = !devAiCfg.hidden; }; }
+  if(devAiSave && devAiModel){ devAiSave.onclick = function(){
+    try{ localStorage.setItem('btcs_ai_model', devAiModel.value); }catch(e){}
+    if(aiElModel){ aiElModel.value = devAiModel.value; }
+    var _t = ''; try{ _t = devAiModel.options[devAiModel.selectedIndex].text; }catch(e){}
+    if(devAiState) devAiState.textContent = '已保存：' + _t;
+  }; }
+
+  if(devAiGo && devAiOut){
+    devAiGo.onclick = function(){
+      var label = devAiGo.textContent;
+      devAiGo.disabled = true;
+      devAiGo.textContent = '分析中…';
+      devAiOut.innerHTML = '<div class="ainote">正在调用模型，约 10-40 秒…</div>';
+      var ctx = '';
+      try{ ctx = devCtx(); }catch(err){ ctx = ''; }
+      if(!ctx){ devAiOut.innerHTML = '<div class="aiwarn">台账或型号库还没加载完，稍等一下再点。</div>'; devAiGo.disabled = false; devAiGo.textContent = label; return; }
+      if(devAiModel && aiElModel){ aiElModel.value = devAiModel.value; }
+      var note = String((devAiQ && devAiQ.value) || '').trim();
+      var user = '以下是工厂开发测试参考数据：\n' + ctx + (note ? ('\n【补充条件】' + note) : '') + '\n\n请按四段结构给出开发阶段建议。';
+      var msgs = [{ role: 'system', content: AI_SYS_DEV }, { role: 'user', content: user }];
+      var chain = aiChain();
+      var i = 0;
+      function done(){ devAiGo.disabled = false; devAiGo.textContent = label || '让 AI 分析'; }
+      function fail(e){
+        var m = (e && e.name === 'AbortError') ? '请求超时' : (e && e.message ? e.message : String(e));
+        var hint = /Failed to fetch|NetworkError|Load failed/i.test(m)
+          ? '网络到代理（ai.2027110.xyz）暂时不通，稍后重试。'
+          : 'GLM 与豆包都已试过，多为免费档排队，等 1-2 分钟再点。';
+        devAiOut.innerHTML = '<div class="aiwarn">调用失败：' + aiEsc(m) + '<br>' + hint + '</div>';
+        done();
+      }
+      function step(){
+        if(i >= chain.length){ fail(new Error('所有模型都不可用')); return; }
+        var model = chain[i++];
+        var lastOne = (i >= chain.length);
+        aiCall(model, msgs, false, lastOne ? 90000 : 35000).then(function(res){
+          var foot = '模型 ' + res.model + (res.usage ? (' · 本次约 ' + (res.usage.total_tokens || 0) + ' tokens') : '') + ' · 仅供参考，需人工确认';
+          devAiOut.innerHTML = '<div class="aiout">' + aiEsc(res.text) + '</div><div class="ainote">' + aiEsc(foot) + '</div>';
+          done();
+        }).catch(function(e){
+          if(e.status === 404 || /model|not exist|invalid/i.test(e.message || '')){ step(); return; }
+          if(e.status === 429 || e.status === 504 || (e && e.name === 'AbortError') || /访问量|频繁|busy|rate|超时|timeout|timed out|aborted/i.test(e.message || '')){ if(i < chain.length){ step(); return; } }
           fail(e);
         });
       }
