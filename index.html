@@ -997,6 +997,13 @@ body.pmonly #pm{display:block !important}
       <div class="ocvnote" id="ocvTrNote">—</div>
     </div>
     <div class="plqcard">
+      <div class="plttl">月度分布 / 结构曲线</div>
+      <div class="plthint">5 张图联动上方产线筛选：<b>月度箱线</b>看水位与离散、<b>型号帕累托</b>找主因、<b>线体热力</b>看是哪条线在恶化、<b>过程流失</b>看低压之外的中间损耗、<b>分布直方</b>看长尾有多长。点标签切换。</div>
+      <div class="ocvf" id="ocvChSw"></div>
+      <div class="ocvtr"><canvas id="ocvChCv"></canvas></div>
+      <div class="ocvnote" id="ocvChNote">—</div>
+    </div>
+    <div class="plqcard">
       <div class="plttl">低压排行<button type="button" class="plfold" id="ocvRankTog" aria-expanded="false">展开</button></div>
       <div id="ocvRankWrap" hidden>
         <div class="plthint">批次 / 型号 / 月份三种口径，均按「低压数 ÷ 投产数」计算，取比率最高的前 15；批次统计投产 ≥ 1,000、型号统计投产 ≥ 10,000 的对象，表格可左右滑动。</div>
@@ -4052,7 +4059,7 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
     if(!b) return;
     lf = b.getAttribute('data-l');
     [].forEach.call(linesBox.querySelectorAll('button'), function(x){ x.classList.toggle('on', x === b); });
-    render(); rank(); drawTrend();
+    render(); rank(); drawTrend(); drawCh();
   });
 
   function search(q){
@@ -4508,8 +4515,242 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
     }
   }
 
-  window.addEventListener('resize', function(){ if(cur) draw(); drawTrend(); });
+
+  // ===== 月度分布 / 结构曲线 =====
+  var chCv = document.getElementById('ocvChCv');
+  var chSw = document.getElementById('ocvChSw');
+  var chNote = document.getElementById('ocvChNote');
+  var cMode = 'box';
+  if(chSw){
+    chSw.innerHTML = '<button data-c="box" class="on">月度箱线</button><button data-c="par">型号帕累托</button><button data-c="heat">线体热力</button><button data-c="flow">过程流失</button><button data-c="hist">分布直方</button>';
+    chSw.addEventListener('click', function(e){
+      var b = e.target.closest('button[data-c]');
+      if(!b) return;
+      cMode = b.getAttribute('data-c');
+      [].forEach.call(chSw.querySelectorAll('button'), function(x){ x.classList.toggle('on', x === b); });
+      drawCh();
+    });
+  }
+  function qtl(a, q){
+    if(!a.length) return 0;
+    var s = a.slice().sort(function(x,y){ return x-y; });
+    var p = (s.length-1)*q, i = Math.floor(p), j = Math.min(i+1, s.length-1);
+    return s[i] + (s[j]-s[i])*(p-i);
+  }
+  function chMonths(){
+    var map = {}, arr = [];
+    FLAT.filter(inLine).forEach(function(o){
+      var p = String(o.d||'').split('-');
+      if(p.length < 3) return;
+      var k = p[0] + '-' + p[1];
+      if(!map[k]){ map[k] = {k:k, lbl:p[1], r:[], i1:0, l1:0}; arr.push(map[k]); }
+      var b = map[k];
+      if(o.i1){ b.i1 += o.i1; b.l1 += (o.l1||0); }
+      var v = rate(o.l1, o.i1);
+      if(v != null) b.r.push(v);
+    });
+    arr.sort(function(a,b){ return a.k < b.k ? -1 : 1; });
+    return arr;
+  }
+  function drawCh(){
+    if(!chCv) return;
+    var W = chCv.clientWidth || 320, H = 206, dpr = window.devicePixelRatio || 1;
+    chCv.width = Math.round(W*dpr); chCv.height = Math.round(H*dpr);
+    var ctx = chCv.getContext('2d');
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0, 0, W, H);
+    var FS = '10px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
+    ctx.font = FS;
+    ctx.lineWidth = 1;
+    var ms = chMonths(), n = ms.length;
+    var note = '';
+    if(!n){ ctx.fillStyle = '#9aa8a4'; ctx.fillText('暂无数据', 40, H/2); if(chNote) chNote.textContent = '暂无数据'; return; }
+
+    if(cMode === 'box'){
+      var padL = 40, padR = 10, padT = 14, padB = 20;
+      var iw = W - padL - padR, ih = H - padT - padB;
+      var all = [];
+      ms.forEach(function(m){ if(m.r.length >= 15) all = all.concat(m.r); });
+      var maxv = (all.length ? qtl(all, 0.95) : Math.max.apply(null, ms.map(function(m){ return m.r.length ? Math.max.apply(null, m.r) : 0; }))) * 1.9;
+      if(!(maxv > 0)) maxv = 1;
+      function Y(v){ return padT + ih - ih*Math.min(v, maxv)/maxv; }
+      for(var k=0;k<=4;k++){
+        var y = padT + ih*k/4;
+        ctx.strokeStyle = '#eef2f1'; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W-padR, y); ctx.stroke();
+        var pv = maxv*(1-k/4);
+        ctx.fillStyle = '#9aa8a4';
+        ctx.fillText((pv<10?pv.toFixed(2):pv.toFixed(1))+'%', 2, y+3);
+      }
+      var step = iw/n;
+      ms.forEach(function(m, i){
+        var cx = padL + step*(i+.5), bw = Math.min(15, step*.52);
+        if(!m.r.length) return;
+        var hi = qtl(m.r, 0.95), lo = Math.min.apply(null, m.r), q1 = qtl(m.r,.25), q3 = qtl(m.r,.75), md = qtl(m.r,.5);
+        ctx.strokeStyle = '#b9cdc8'; ctx.beginPath(); ctx.moveTo(cx, Y(lo)); ctx.lineTo(cx, Y(hi)); ctx.stroke();
+        ctx.fillStyle = '#d6ece6'; ctx.fillRect(cx-bw/2, Y(q3), bw, Math.max(1, Y(q1)-Y(q3)));
+        ctx.strokeStyle = '#8fbdb2'; ctx.strokeRect(cx-bw/2, Y(q3), bw, Math.max(1, Y(q1)-Y(q3)));
+        ctx.strokeStyle = '#0f5f56'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(cx-bw/2, Y(md)); ctx.lineTo(cx+bw/2, Y(md)); ctx.stroke(); ctx.lineWidth = 1;
+        if(m.i1){
+          ctx.fillStyle = '#c2410c';
+          ctx.beginPath(); ctx.arc(cx, Y(m.l1/m.i1*100), 1.9, 0, Math.PI*2); ctx.fill();
+        }
+        ctx.fillStyle = '#9aa8a4';
+        ctx.fillText(m.lbl, cx-6, H-6);
+      });
+      note = '每月批次低压率分布：箱=25~75 分位，粗线=中位，橙点=当月合计率 · 覆盖 ' + ms.reduce(function(a,b){ return a+b.r.length; }, 0) + ' 个批次 · 纵轴超出上限的范围裁到顶端';
+    }
+
+    if(cMode === 'par'){
+      var padL2 = 52, padR2 = 44, padT2 = 8, padB2 = 10;
+      var iw2 = W - padL2 - padR2, ih2 = H - padT2 - padB2;
+      var mm = {}, mo = [];
+      FLAT.filter(inLine).forEach(function(o){
+        if(!o.i1) return;
+        if(!mm[o.m]){ mm[o.m] = {m:o.m, l:0, i:0}; mo.push(mm[o.m]); }
+        mm[o.m].l += (o.l1||0); mm[o.m].i += o.i1;
+      });
+      mo.sort(function(a,b){ return b.l - a.l; });
+      var top = mo.slice(0, 10), rest = mo.slice(10);
+      var totL = mo.reduce(function(a,b){ return a+b.l; }, 0) || 1;
+      var maxL = Math.max.apply(null, top.map(function(x){ return x.l; })) || 1;
+      var rowh = ih2/top.length, acc = 0, cum = [];
+      top.forEach(function(x, i){
+        var y = padT2 + rowh*i, bh = Math.max(5, rowh - 5);
+        var bw = iw2*x.l/maxL;
+        ctx.fillStyle = '#cfe8e1';
+        ctx.fillRect(padL2, y + (rowh-bh)/2, Math.max(1, bw), bh);
+        acc += x.l;
+        var pct = acc/totL*100;
+        cum.push(pct);
+        ctx.font = '8.5px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
+        ctx.fillStyle = '#7b8b87';
+        ctx.fillText(String(x.m).split('(')[0].slice(0, 9), 2, y + rowh/2 + 3);
+        ctx.fillStyle = '#c2410c';
+        ctx.fillText(Math.round(pct) + '%', W - padR2 + 4, y + rowh/2 + 3);
+        ctx.font = FS;
+      });
+      note = '低压数最多的 10 个型号（条长=低压数，右侧橙字=累计占比）：前 10 名占全部低压数 ' + Math.round(cum[cum.length-1]) + '%，其余 ' + rest.length + ' 个型号共 ' + fnum(rest.reduce(function(a,b){ return a+b.l; }, 0)) + ' 个';
+    }
+
+    if(cMode === 'heat'){
+      var padL3 = 46, padT3 = 20, padB3 = 26;
+      var cw = (W - padL3 - 8)/n, chh = Math.min(26, (H - padT3 - padB3)/Math.max(1, LINES.length));
+      var hv = {}, rates = [];
+      FLAT.filter(inLine).forEach(function(o){
+        var p = String(o.d||'').split('-');
+        if(p.length < 3 || !o.i1) return;
+        var kk = o.l + '|' + p[0] + '-' + p[1];
+        if(!hv[kk]){ hv[kk] = {i:0, l:0}; }
+        hv[kk].i += o.i1; hv[kk].l += (o.l1||0);
+      });
+      Object.keys(hv).forEach(function(k2){ if(hv[k2].i) rates.push(hv[k2].l/hv[k2].i*100); });
+      var cap = rates.length ? qtl(rates, 0.9) : 5;
+      if(!(cap > 0)) cap = 1;
+      function ramp(v){
+        var t = 0.14 + 0.86*Math.sqrt(Math.min(1, v/cap));
+        return 'rgb(' + Math.round(240-46*t) + ',' + Math.round(247-182*t) + ',' + Math.round(245-233*t) + ')';
+      }
+      ms.forEach(function(m, j){
+        ctx.fillStyle = '#9aa8a4';
+        ctx.fillText(m.lbl, padL3 + cw*j + cw/2 - 5, padT3 - 6);
+      });
+      LINES.forEach(function(ln, i){
+        var y = padT3 + chh*i;
+        ctx.fillStyle = '#7b8b87';
+        ctx.fillText(String(ln).slice(0, 6), 2, y + chh*0.7);
+        ms.forEach(function(m, j){
+          var c2 = hv[ln + '|' + m.k];
+          if(!c2 || !c2.i) return;
+          ctx.fillStyle = ramp(c2.l/c2.i*100);
+          ctx.fillRect(padL3 + cw*j + .5, y + .5, cw - 1, chh - 1);
+        });
+      });
+      var ly = padT3 + chh*LINES.length + 6;
+      for(var g=0;g<6;g++){ ctx.fillStyle = ramp(cap*g/5); ctx.fillRect(padL3 + g*14, ly, 13, 7); }
+      ctx.fillStyle = '#9aa8a4';
+      ctx.fillText('0 → ' + (cap<10?cap.toFixed(2):cap.toFixed(1)) + '%', padL3 + 6*14 + 4, ly + 7);
+      note = '线体 × 月份低压率：颜色越深越差（色阶上限取 90 分位 = ' + (cap<10?cap.toFixed(2):cap.toFixed(1)) + '%），空白=当月无数据';
+    }
+
+    if(cMode === 'flow'){
+      var padL4 = 40, padR4 = 10, padT4 = 14, padB4 = 20;
+      var iw4 = W - padL4 - padR4, ih4 = H - padT4 - padB4;
+      var fm = {};
+      ms.forEach(function(m){ fm[m.k] = {k:m.k, lbl:m.lbl, p:0, i1:0, i1b:0, i2b:0}; });
+      FLAT.filter(inLine).forEach(function(o){
+        var p = String(o.d||'').split('-');
+        if(p.length < 3) return;
+        var b = fm[p[0] + '-' + p[1]];
+        if(!b) return;
+        if(o.p != null && o.i1 != null){ b.p += o.p; b.i1 += o.i1; }
+        if(o.i1 != null && o.i2 != null){ b.i1b += o.i1; b.i2b += o.i2; }
+      });
+      var fa = [], fb = [], mv = 1;
+      ms.forEach(function(m){
+        var b = fm[m.k];
+        fa.push(b.p ? (b.p-b.i1)/b.p*100 : null);
+        fb.push(b.i1b ? (b.i1b-b.i2b)/b.i1b*100 : null);
+        mv = Math.max(mv, fa[fa.length-1]||0, fb[fb.length-1]||0);
+      });
+      var topv = mv*1.15;
+      for(var k=0;k<=4;k++){
+        var y = padT4 + ih4*k/4;
+        ctx.strokeStyle = '#eef2f1'; ctx.beginPath(); ctx.moveTo(padL4, y); ctx.lineTo(W-padR4, y); ctx.stroke();
+        ctx.fillStyle = '#9aa8a4'; ctx.fillText((topv*(1-k/4)).toFixed(1)+'%', 2, y+3);
+      }
+      var step4 = n <= 1 ? iw4 : iw4/(n-1);
+      function X4(i){ return n <= 1 ? padL4 + iw4/2 : padL4 + step4*i; }
+      function Y4(v){ return padT4 + ih4 - ih4*Math.min(v, topv)/topv; }
+      [[fa,'#0f5f56'],[fb,'#c2410c']].forEach(function(pr){
+        ctx.strokeStyle = pr[1]; ctx.lineWidth = 1.7; ctx.beginPath();
+        var st = false;
+        pr[0].forEach(function(v, i){ if(v == null){ st = false; return; } if(!st){ ctx.moveTo(X4(i), Y4(v)); st = true; } else ctx.lineTo(X4(i), Y4(v)); });
+        ctx.stroke(); ctx.lineWidth = 1;
+        ctx.fillStyle = pr[1];
+        pr[0].forEach(function(v, i){ if(v == null) return; ctx.beginPath(); ctx.arc(X4(i), Y4(v), 2, 0, Math.PI*2); ctx.fill(); });
+      });
+      ms.forEach(function(m, i){ ctx.fillStyle = '#9aa8a4'; ctx.fillText(m.lbl, X4(i)-5, H-6); });
+      note = '绿=排产未进 OCV1 率，橙=OCV1→OCV2 未转入率（各工段独立）；当月未过完时橙线偏高属正常';
+    }
+
+    if(cMode === 'hist'){
+      var padL5 = 32, padR5 = 28, padT5 = 14, padB5 = 22;
+      var iw5 = W - padL5 - padR5, ih5 = H - padT5 - padB5;
+      var bins = [[0,0.2],[0.2,0.5],[0.5,1],[1,1.5],[1.5,2],[2,3],[3,5],[5,1e9]];
+      var cntb = [0,0,0,0,0,0,0,0], nv = 0;
+      FLAT.filter(inLine).forEach(function(o){
+        var v = rate(o.l1, o.i1);
+        if(v == null) return;
+        nv++;
+        for(var i=0;i<bins.length;i++){ if(v >= bins[i][0] && v < bins[i][1]){ cntb[i]++; break; } }
+      });
+      var mxb = Math.max.apply(null, cntb) || 1;
+      for(var k=0;k<=4;k++){
+        var y = padT5 + ih5*k/4;
+        ctx.strokeStyle = '#eef2f1'; ctx.beginPath(); ctx.moveTo(padL5, y); ctx.lineTo(W-padR5, y); ctx.stroke();
+        ctx.fillStyle = '#9aa8a4'; ctx.fillText(String(100-k*25)+'%', W-padR5+3, y+3);
+      }
+      var step5 = iw5/bins.length, accn = 0, cump = [];
+      cntb.forEach(function(c, i){
+        var cx = padL5 + step5*(i+.5), bh = ih5*c/mxb;
+        ctx.fillStyle = '#cfe8e1'; ctx.fillRect(cx-step5*.33, padT5+ih5-bh, step5*.66, bh);
+        ctx.fillStyle = '#7c8b87'; ctx.fillText(String(c), cx-4, padT5+ih5-bh-3);
+        accn += c; cump.push(accn/(nv||1)*100);
+        var lb = bins[i][1] > 1e8 ? '≥5' : (bins[i][0]+'–'+bins[i][1]);
+        ctx.fillStyle = '#9aa8a4'; ctx.fillText(lb, cx-11, H-6);
+      });
+      ctx.strokeStyle = '#c2410c'; ctx.lineWidth = 1.5; ctx.beginPath();
+      cump.forEach(function(v, i){ var cx = padL5 + step5*(i+.5), cy = padT5 + ih5*(1-v/100); i ? ctx.lineTo(cx, cy) : ctx.moveTo(cx, cy); });
+      ctx.stroke(); ctx.lineWidth = 1;
+      note = '全部 ' + fnum(nv) + ' 个批次的 OCV1 低压率分布（柱=批次数，橙线=累计占比）：' + Math.round(cump[3]) + '% 的批次在 1.5% 以内';
+    }
+    if(chNote) chNote.textContent = note;
+  }
+
+  window.addEventListener('resize', function(){ if(cur) draw(); drawTrend(); drawCh(); });
   drawTrend();
+  drawCh();
   rank();
 })();
 </script>
