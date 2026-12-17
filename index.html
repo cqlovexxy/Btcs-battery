@@ -417,6 +417,7 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
 .ocvlg{display:flex;gap:14px;font-size:11px;color:#7b8b87;margin:6px 2px 0}
 .ocvlg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
 .ocvnote{font-size:10.5px;color:#9aa8a4;margin:5px 2px 0;line-height:1.6}.ocvadv{margin-top:4px}.advit{border-left:3px solid #cfe8e1;background:#fbfdfc;border-radius:0 8px 8px 0;padding:6px 8px 7px 10px;margin:0 0 9px}.advit.warn{border-left-color:#e08a5c;background:#fdf7f3}.advk{display:inline-block;font-size:10px;color:#0f5f56;background:#e8f4f1;border-radius:999px;padding:1px 7px;margin-bottom:4px}.advit.warn .advk{color:#a63d0d;background:#fbe7d8}.advt{font-size:12px;color:#22302e;line-height:1.62}.adva{font-size:11.5px;color:#5c6f6b;line-height:1.62;margin-top:3px}
+.aiblk{margin-top:10px;border-top:1px dashed #d9e7e3;padding-top:9px}.aihd{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:#22302e}.aihd b{font-weight:600}.aitag{font-size:9.5px;color:#0f5f56;background:#e8f4f1;border-radius:999px;padding:1px 6px}.aibtn{margin-left:auto;font-size:11px;color:#0f5f56;background:#f0f7f5;border:1px solid #d9e7e3;border-radius:8px;padding:3px 9px;cursor:pointer}.aibtn+.aibtn{margin-left:0}.aibtn:active{background:#e2f0ec}.aibtn[disabled]{opacity:.55}.aicfg{margin-top:8px;font-size:11px;color:#5c6f6b}.aicfg label{display:block;margin-bottom:6px}.aicfg input,.aicfg select,.aicfg textarea{width:100%;box-sizing:border-box;margin-top:3px;font-size:11.5px;padding:5px 7px;border:1px solid #dde9e6;border-radius:7px;background:#fff;color:#22302e;font-family:inherit}.aicfg textarea{resize:vertical;min-height:42px}.airow{display:flex;gap:6px;align-items:flex-end}.airow>label{flex:1}.airow .aibtn{margin-left:0}.aio{margin-top:8px;font-size:12px;line-height:1.68;color:#22302e;white-space:pre-wrap;word-break:break-word}.aio .ainote{font-size:10.5px;color:#9aa8a4;margin-top:6px;white-space:normal}.aiout{border-left:3px solid #cfe8e1;background:#fbfdfc;border-radius:0 8px 8px 0;padding:8px 10px}.aiwarn{border-left:3px solid #e08a5c;background:#fdf7f3;border-radius:0 8px 8px 0;padding:8px 10px;font-size:11.5px;color:#7a4a2c}
 .ocvsc{overflow:auto;-webkit-overflow-scrolling:touch;max-height:272px;margin-top:2px;border-radius:9px;border:1px solid #eef2f1}
 .ocvtab{border-collapse:collapse;font-size:11px;min-width:100%;width:100%}
 .ocvtab th,.ocvtab td{border-bottom:1px solid #f1f5f4;padding:5px 7px;white-space:nowrap;text-align:right}
@@ -1007,6 +1008,16 @@ body.pmonly #pm{display:block !important}
       <div class="plttl">改善建议<button type="button" class="plfold" id="ocvAdvTog" aria-expanded="true">收起</button></div>
       <div class="plthint" id="ocvAdvWrap">按当前产线范围实时计算，只列影响最大的几条（型号 / 线体 / 批次 / 过程 / 长尾），按低压数贡献排序。</div>
       <div class="ocvadv" id="ocvAdv"></div>
+        <div class="aiblk" id="aiBlk">
+          <div class="aihd"><b>AI 分析</b><span class="aitag">智谱 GLM 免费档</span><button type="button" class="aibtn" id="aiGo">让 AI 分析</button><button type="button" class="aibtn" id="aiCfgBtn">设置</button></div>
+          <div class="aicfg" id="aiCfg" hidden>
+            <label>智谱 API Key<input id="aiKey" type="password" autocomplete="off" placeholder="粘贴 bigmodel.cn 的 API Key"></label>
+            <div class="airow"><label>模型<select id="aiModel"><option value="glm-4.7-flash">GLM-4.7-Flash（免费）</option><option value="glm-4.5-flash">GLM-4.5-Flash（免费）</option><option value="glm-5.3-flash">GLM-5.3-Flash（付费，更准）</option></select></label><button type="button" class="aibtn" id="aiSave">保存</button><button type="button" class="aibtn" id="aiDel">清除</button></div>
+            <label>补充说明（选填，如近期换料/设备异常）<textarea id="aiNote" placeholder="例：本月换了新批电解液；3 号线换了新夹具"></textarea></label>
+            <div class="ocvnote" id="aiState">Key 只保存在本机浏览器，不会上传到本站。</div>
+          </div>
+          <div class="aio" id="aiOut"></div>
+        </div>
     </div>
     <div class="plqcard">
       <div class="plttl">低压排行<button type="button" class="plfold" id="ocvRankTog" aria-expanded="false">展开</button></div>
@@ -5052,6 +5063,122 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
     advBox.innerHTML = h;
   }
 
+
+  // ==================== AI 分析（智谱 GLM 免费档 / 前端直连） ====================
+  var AI_URL = 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
+  var aiElCfg = document.getElementById('aiCfg'), aiElBtn = document.getElementById('aiCfgBtn'),
+      aiElGo = document.getElementById('aiGo'), aiElOut = document.getElementById('aiOut'),
+      aiElKey = document.getElementById('aiKey'), aiElModel = document.getElementById('aiModel'),
+      aiElState = document.getElementById('aiState'), aiElNote = document.getElementById('aiNote'),
+      aiElSave = document.getElementById('aiSave'), aiElDel = document.getElementById('aiDel');
+  function aiGetKey(){ try{ return localStorage.getItem('btcs_ai_key') || ''; }catch(e){ return ''; } }
+  function aiSetKey(v){ try{ if(v) localStorage.setItem('btcs_ai_key', v); else localStorage.removeItem('btcs_ai_key'); }catch(e){} }
+  function aiState(t){ if(aiElState) aiElState.textContent = t; }
+  if(aiElKey){ aiElKey.value = aiGetKey(); }
+  try{ var _am = localStorage.getItem('btcs_ai_model'); if(_am && aiElModel) aiElModel.value = _am; }catch(e){}
+  if(aiElBtn){ aiElBtn.onclick = function(){ aiElCfg.hidden = !aiElCfg.hidden; if(!aiElCfg.hidden && aiElKey) aiElKey.focus(); }; }
+  if(aiElSave){ aiElSave.onclick = function(){ aiSetKey(String(aiElKey.value || '').trim()); try{ localStorage.setItem('btcs_ai_model', aiElModel.value); }catch(e){} aiState(aiGetKey() ? '已保存（本机）· 模型 ' + aiElModel.value : '已清空 Key'); }; }
+  if(aiElDel){ aiElDel.onclick = function(){ aiSetKey(''); aiElKey.value = ''; aiState('已清除 Key'); }; }
+
+  function aiCtx(){
+    var src = FLAT.filter(inLine), out = [], d0 = '', d1 = '';
+    src.forEach(function(o){ if(o.d){ if(!d0 || String(o.d) < d0) d0 = String(o.d); if(!d1 || String(o.d) > d1) d1 = String(o.d); } });
+    var I1 = 0, L1 = 0, I2 = 0, L2 = 0;
+    src.forEach(function(o){ I1 += (o.i1 || 0); L1 += (o.l1 || 0); I2 += (o.i2 || 0); L2 += (o.l2 || 0); });
+    out.push('【范围】' + (lf === 'all' ? '全厂' : lf) + '，' + (d0 ? d0 + ' 至 ' + d1 : '全部日期') + '，共 ' + src.length + ' 个批次');
+    out.push('【汇总】OCV1 投入 ' + I1 + ' 只、低压 ' + L1 + ' 只、率 ' + (I1 ? (L1 / I1 * 100).toFixed(2) : '—') + '%；OCV2 投入 ' + I2 + ' 只、低压 ' + L2 + ' 只、率 ' + (I2 ? (L2 / I2 * 100).toFixed(2) : '—') + '%');
+    var lm = {}, larr = [];
+    src.forEach(function(o){ if(!o.i1) return; if(!lm[o.l]) lm[o.l] = {i:0,l:0}; lm[o.l].i += o.i1; lm[o.l].l += (o.l1 || 0); });
+    for(var k in lm) larr.push({n:k, r:(lm[k].l / lm[k].i * 100), l:lm[k].l, i:lm[k].i});
+    larr.sort(function(a,b){ return b.r - a.r; });
+    out.push('【线体·按低压率】' + larr.map(function(x){ return x.n + ' ' + x.r.toFixed(2) + '%(' + x.l + '/' + x.i + ')'; }).join('；'));
+    var mm = {}, marr = [];
+    src.forEach(function(o){ if(!o.i1) return; if(!mm[o.m]) mm[o.m] = {i:0,l:0,c:0}; mm[o.m].i += o.i1; mm[o.m].l += (o.l1 || 0); mm[o.m].c++; });
+    for(var k2 in mm) marr.push({m:k2, i:mm[k2].i, l:mm[k2].l, c:mm[k2].c, r:(mm[k2].l / mm[k2].i * 100)});
+    var byL = marr.slice().sort(function(a,b){ return b.l - a.l; });
+    out.push('【型号·低压数前 6】' + byL.slice(0, 6).map(function(x){ return x.m + ' ' + x.l + '/' + x.i + ' ' + x.r.toFixed(2) + '%(' + x.c + '批)'; }).join('；'));
+    var byR = marr.filter(function(x){ return x.i >= 10000; }).sort(function(a,b){ return b.r - a.r; });
+    if(byR.length) out.push('【型号·低压率前 5（投产≥1万）】' + byR.slice(0, 5).map(function(x){ return x.m + ' ' + x.r.toFixed(2) + '%(' + x.l + '/' + x.i + ')'; }).join('；'));
+    var mo = {}, mk = [];
+    src.forEach(function(o){ if(!o.i1 || !o.d) return; var m = String(o.d).slice(0, 7); if(!mo[m]){ mo[m] = {i:0,l:0}; mk.push(m); } mo[m].i += o.i1; mo[m].l += (o.l1 || 0); });
+    mk.sort();
+    out.push('【月度 OCV1】' + mk.slice(-8).map(function(m){ var x = mo[m]; return m + ' ' + (x.l / x.i * 100).toFixed(2) + '%(' + x.l + '/' + x.i + ')'; }).join('；'));
+    var wb = src.filter(function(o){ return (o.i1 || 0) >= 1000; }).sort(function(a,b){ return (b.l1 || 0) / b.i1 - (a.l1 || 0) / a.i1; }).slice(0, 5);
+    out.push('【最差批次】' + wb.map(function(o){ return o.b + '(' + o.m + ' ' + o.l + ' ' + o.d + ') ' + o.i1 + '只/' + (o.l1 || 0) + '只 ' + ((o.l1 || 0) / o.i1 * 100).toFixed(2) + '%'; }).join('；'));
+    var qv = String((document.getElementById('ocvq') || {}).value || '').trim();
+    if(qv){
+      var key = qv.toUpperCase(), sel = FLAT.filter(function(o){ return inLine(o) && (String(o.m).toUpperCase().indexOf(key) > -1 || String(o.b).toUpperCase().indexOf(key) > -1); });
+      if(sel.length){
+        var si = 0, sl = 0; sel.forEach(function(o){ si += (o.i1 || 0); sl += (o.l1 || 0); });
+        out.push('【查询对象】' + qv + ' 命中 ' + sel.length + ' 批，投产 ' + si + '、低压 ' + sl + '、率 ' + (si ? (sl / si * 100).toFixed(2) : '—') + '%；批次：' + sel.slice(0, 8).map(function(o){ return o.b + '(' + o.d + ')' + (o.i1 || 0) + '/' + (o.l1 || 0); }).join('、'));
+      }
+    }
+    return out.join('\n');
+  }
+
+  var AI_SYS = '你是锂离子/钠离子电芯工厂的制程质量工程师（PE）助手。只依据用户提供的数据判断，不要编造数字，也不要重复原始数据。'
+    + '输出必须严格分四段，段首用「一、重点问题」「二、可能原因」「三、先做什么验证」「四、改善措施」，每段 2-4 条，每条一行并以“- ”开头。'
+    + '原因要落到具体工序（注液量、烘烤、化成柜温区、静置时间、卷绕/叠片、夹具清洁、转运与待判区）。验证要具体到查哪张记录、对比哪组数据。'
+    + '措施要可执行、可追踪，带频次。全文 400 字以内，中文，不要客套话。';
+
+  function aiEsc(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  function aiCall(model, messages){
+    var ctl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function(){ ctl.abort(); }, 60000) : null;
+    return fetch(AI_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + aiGetKey() },
+      body: JSON.stringify({ model: model, messages: messages, temperature: 0.3, stream: false }),
+      signal: ctl ? ctl.signal : undefined
+    }).then(function(r){
+      if(timer) clearTimeout(timer);
+      return r.text().then(function(t){
+        var j = null; try{ j = JSON.parse(t); }catch(e){}
+        if(!r.ok) { var msg = (j && (j.error && (j.error.message || j.error.code))) || t.slice(0, 180) || ('HTTP ' + r.status); var err = new Error(msg); err.status = r.status; throw err; }
+        if(!j) throw new Error('返回不是 JSON：' + t.slice(0, 120));
+        var c = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+        if(!c) throw new Error('返回为空');
+        return { text: c, model: j.model || model, usage: j.usage || null };
+      });
+    });
+  }
+
+  if(aiElGo){
+    aiElGo.onclick = function(){
+      var key = aiGetKey();
+      if(!key){ aiElCfg.hidden = false; aiElKey.focus(); aiState('先填一个智谱 API Key（免费模型不扣钱）'); return; }
+      aiElGo.disabled = true;
+      aiElGo.textContent = '分析中…';
+      aiElOut.innerHTML = '<div class="ainote">正在调用模型，约 5-15 秒…</div>';
+      var ctx = aiCtx();
+      var note = String((aiElNote && aiElNote.value) || '').trim();
+      var user = '以下是当前筛选范围的 OCV 低压数据：\n' + ctx + (note ? '\n【补充说明】' + note : '') + '\n\n请按四段结构给出改善建议。';
+      var msgs = [{ role: 'system', content: AI_SYS }, { role: 'user', content: user }];
+      var chain = [aiElModel.value];
+      ['glm-4.7-flash', 'glm-4.5-flash'].forEach(function(m){ if(chain.indexOf(m) < 0) chain.push(m); });
+      var i = 0;
+      function step(){
+        if(i >= chain.length){ finish(new Error('所有免费模型都不可用')); return; }
+        var m = chain[i++];
+        aiCall(m, msgs).then(function(res){
+          var foot = '模型 ' + res.model + (res.usage ? ' · 本次约 ' + ((res.usage.total_tokens || 0)) + ' tokens' : '') + ' · 仅供参考，需人工确认';
+          aiElOut.innerHTML = '<div class="aiout">' + aiEsc(res.text) + '</div><div class="ainote">' + aiEsc(foot) + '</div>';
+          done();
+        }).catch(function(e){
+          if(e.status === 404 || /model|not exist|invalid/i.test(e.message || '')) { step(); return; }
+          finish(e);
+        });
+      }
+      function finish(e){
+        var m = (e && e.name === 'AbortError') ? '请求超时（60 秒）' : (e && e.message ? e.message : String(e));
+        aiElOut.innerHTML = '<div class="aiwarn">调用失败：' + aiEsc(m) + '<br>检查 Key 是否正确、额度/实名是否完成，或换一个模型再试。</div>';
+        done();
+      }
+      function done(){ aiElGo.disabled = false; aiElGo.textContent = '让 AI 分析'; }
+      step();
+    };
+  }
   window.addEventListener('resize', function(){ if(cur) draw(); drawTrend(); drawCh(); });
   drawTrend();
   drawCh();
