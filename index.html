@@ -371,6 +371,7 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
 .plstep.today{background:#e7f6f1;border-color:#9ed8c9;color:#0f5f56}
 .plstep.today b{color:#0b6a5d}
 .plEmpty{font-size:12px;color:#8a9a96;padding:8px 0 2px;line-height:1.75}
+  .plfold{margin-left:auto;font-size:11px;color:#0f5f56;background:#e8f4f1;border:1px solid #cfe8e1;border-radius:999px;padding:2px 10px;cursor:pointer;font-family:inherit;line-height:1.5}
 .pltGrp{border-top:1px dashed var(--line);padding:8px 0 6px}
 .pltGrp:first-child{border-top:0;padding-top:2px}
 .pltH{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}
@@ -973,7 +974,7 @@ body.pmonly #pm{display:block !important}
 
 
   <section id="ocv" hidden>
-    <div class="hint" style="margin:0 0 9px"><span>数据源：桌面「各批次低压.xlsx」五张汇总表 · 共 <b id="ocvTot">—</b> 个批次 · 低压数按 OCVn 工段归属</span></div>
+    <div class="hint" style="margin:0 0 9px"><span>数据来源：品质报表（2026-12-17 版，批次 2026-01-25 ~ 12-15）· 共 <b id="ocvTot">—</b> 个批次 · 总投产 / OCV1 投产 / OCV2 投产各自独立统计，不跨工段累加；低压率 = 该工段低压数 ÷ 该工段投产数</span></div>
     <div class="plqcard">
       <div class="plttl">查批次 / 型号</div>
       <div class="plthint">支持批次号（ZL12S）、型号片段（PLC10248145）、容量（12500）；点选任一批次看完整指标、趋势与同型号明细。</div>
@@ -988,18 +989,20 @@ body.pmonly #pm{display:block !important}
       <div id="ocvDetail"></div>
     </div>
     <div class="plqcard">
-      <div class="plttl">批次趋势 · 低压率与投入量</div>
-      <div class="plthint">全部批次按日期分组：柱为 OCV1 投入数（左轴），线与点为 OCV1 / OCV2 低压率（右轴）；「按批次」逐批打点、叠加滚动均值线；纵轴按分位取上限，超限点在顶部以 ▲ 标出。</div>
+      <div class="plttl">批次趋势 · 低压率与投产数</div>
+      <div class="plthint">全部批次按日期分组：柱为区间内 OCV1 投产数合计（左轴），线与点为 OCV1 / OCV2 低压率（右轴）；投产数按工段各自统计，不与 OCV2 累加；「按批次」逐批打点、叠加滚动均值线；纵轴按分位取上限，超限点在顶部以 ▲ 标出。</div>
       <div class="ocvf" id="ocvTrendSw"></div>
       <div class="ocvtr"><canvas id="ocvTrCv"></canvas></div>
-      <div class="ocvlg"><span><i style="background:#cfe8e1"></i>OCV1 投入</span><span><i style="background:#0f5f56"></i>OCV1 低压率</span><span><i style="background:#b45309"></i>OCV2 低压率</span></div>
+      <div class="ocvlg"><span><i style="background:#cfe8e1"></i>OCV1 投产数</span><span><i style="background:#0f5f56"></i>OCV1 低压率</span><span><i style="background:#b45309"></i>OCV2 低压率</span></div>
       <div class="ocvnote" id="ocvTrNote">—</div>
     </div>
     <div class="plqcard">
-      <div class="plttl">低压率排行</div>
-      <div class="plthint">只统计该工段投入 ≥ 1,000 的批次，点行直接打开该批次详情。</div>
-      <div class="ocvf" id="ocvRankSw"></div>
-      <div id="ocvRank"></div>
+      <div class="plttl">低压率排行<button type="button" class="plfold" id="ocvRankTog" aria-expanded="false">展开</button></div>
+      <div id="ocvRankWrap" hidden>
+        <div class="plthint">只统计该工段投产数 ≥ 1,000 的批次，点行直接打开该批次详情。</div>
+        <div class="ocvf" id="ocvRankSw"></div>
+        <div id="ocvRank"></div>
+      </div>
     </div>
   </section>
   <section id="proc" hidden>
@@ -4074,7 +4077,7 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
 
   function hitHtml(o){
     return '<div class="ocvhit" data-i="'+FLAT.indexOf(o)+'"><b>'+esc(o.b)+'</b> · '+esc(o.m)
-      + '<small>'+esc(o.l)+' · '+esc(o.d)+' · 排产 '+fnum(o.p)+' · OCV1 <span class="rr">'+frate(rate(o.l1,o.i1))+'</span> · OCV2 <span class="rr">'+frate(rate(o.l2,o.i2))+'</span></small></div>';
+      + '<small>'+esc(o.l)+' · '+esc(o.d)+' · 总投产 '+fnum(o.p)+' · OCV1 <span class="rr">'+frate(rate(o.l1,o.i1))+'</span> · OCV2 <span class="rr">'+frate(rate(o.l2,o.i2))+'</span></small></div>';
   }
 
   function render(){
@@ -4101,29 +4104,24 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
     var r1p = rate(o.p - (o.p||0), 1);
     var idle = (o.p!=null && o.i1!=null) ? (o.p - o.i1) : null;
     var drop = (o.i1!=null && o.i2!=null) ? (o.i1 - o.i2) : null;
-    var lsum = (o.l1!=null || o.l2!=null) ? ((o.l1||0)+(o.l2||0)) : null;
-    var allRate = (lsum!=null && o.p) ? lsum/o.p*100 : null;
 
-    var cells = kpi('排产投入数', fnum(o.p), 0, 1, 'PCS')
-      + kpi('OCV1投入数', fnum(o.i1), 0, 0, '')
-      + kpi('低压数（OCV1）', fnum(o.l1), 0, 0, '')
-      + kpi('OCV1低压率', frate(r1), 1, 0, '')
-      + kpi('OCV2投入数', fnum(o.i2), 0, 0, '')
-      + kpi('低压数（OCV2）', fnum(o.l2), 0, 0, '')
-      + kpi('OCV2低压率', frate(r2), 1, 0, '');
+    var cells = kpi('总投产数', fnum(o.p), 0, 1, 'PCS')
+      + kpi('OCV1 投产数', fnum(o.i1), 0, 0, '')
+      + kpi('OCV1 低压数', fnum(o.l1), 0, 0, '')
+      + kpi('OCV1 低压率', frate(r1), 1, 0, '')
+      + kpi('OCV2 投产数', fnum(o.i2), 0, 0, '')
+      + kpi('OCV2 低压数', fnum(o.l2), 0, 0, '')
+      + kpi('OCV2 低压率', frate(r2), 1, 0, '');
 
     var flow = '';
     if(idle!=null){
-      flow += '<div><span>未进 OCV1（排产−投入）</span><b>'+fnum(idle)+'<small>'+frate(rate(idle, o.p))+'</small></b></div>';
+      flow += '<div><span>未进 OCV1（总投产−OCV1投产）</span><b>'+fnum(idle)+'<small>'+frate(rate(idle, o.p))+'</small></b></div>';
     }
     if(drop!=null){
       flow += '<div><span>OCV1→OCV2 未转入</span><b>'+fnum(drop)+'<small>'+frate(rate(drop, o.i1))+'</small></b></div>';
     }
-    if(lsum!=null){
-      flow += '<div><span>低压合计（OCV1+OCV2）</span><b>'+fnum(lsum)+'<small>占排产 '+frate(allRate)+'</small></b></div>';
-    }
 
-    var thead = '<thead><tr><th>批次</th><th>日期</th><th>排产</th><th>OCV1投入</th><th>低压</th><th>OCV1率</th><th>OCV2投入</th><th>低压</th><th>OCV2率</th></tr></thead>';
+    var thead = '<thead><tr><th>批次</th><th>日期</th><th>总投产</th><th>OCV1投产</th><th>OCV1低压</th><th>OCV1率</th><th>OCV2投产</th><th>OCV2低压</th><th>OCV2率</th></tr></thead>';
     var tbody = rows.map(function(r){
       var oo = {p:r[2], i1:r[3], l1:r[4], i2:r[5], l2:r[6]};
       var on = (r[0] === o.b && r[1] === o.d) ? ' class="on"' : '';
@@ -4234,7 +4232,7 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
     var rows = list.map(function(x){
       return '<tr data-i="'+FLAT.indexOf(x.o)+'"><td>'+esc(x.o.b)+'</td><td>'+esc(x.o.m)+'</td><td>'+esc(x.o.l)+'</td><td>'+esc(x.o.d)+'</td><td>'+fnum(x.inp)+'</td><td>'+fnum(x.low)+'</td><td class="wr">'+frate(x.v)+'</td></tr>';
     }).join('');
-    rankBox.innerHTML = '<div class="ocvsc"><table class="ocvtab"><thead><tr><th>批次</th><th>型号</th><th>线体</th><th>日期</th><th>投入</th><th>低压</th><th>低压率</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    rankBox.innerHTML = '<div class="ocvsc"><table class="ocvtab"><thead><tr><th>批次</th><th>型号</th><th>线体</th><th>日期</th><th>投产数</th><th>低压</th><th>低压率</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
   }
 
   out.addEventListener('click', function(e){
@@ -4261,6 +4259,15 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
     var o = FLAT[Number(tr.getAttribute('data-i'))];
     if(o) show(o);
   });
+  var rankTog = document.getElementById('ocvRankTog'), rankWrap = document.getElementById('ocvRankWrap');
+  if(rankTog && rankWrap){
+    rankTog.addEventListener('click', function(){
+      var open = rankWrap.hidden;
+      rankWrap.hidden = !open;
+      rankTog.textContent = open ? '收起' : '展开';
+      rankTog.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  }
   inp.addEventListener('input', render);
   document.getElementById('ocvClr').addEventListener('click', function(){ inp.value=''; out.innerHTML=''; det.innerHTML=''; detCard.hidden = true; cur = null; inp.focus(); });
   var q0 = (location.search.match(/[?&]ocv=([^&]*)/) || [])[1];
@@ -4443,7 +4450,7 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
       var tip = clipped ? ' · ▲ 为超出纵轴上限的点（数值见下表明细）' : '';
       trNote.textContent = (isB
         ? ('按批次时间顺序 · 共 ' + n + ' 个批次 · 细点为单批、粗线为 ' + win + ' 批滚动均值')
-        : ((tMode === 'w' ? '按周汇总 · ' : '按月汇总 · ') + n + (tMode === 'w' ? ' 周' : ' 个月') + ' · 覆盖 ' + cnt + ' 个批次 · 比率为该区间合计低压÷合计投入')) + tip;
+        : ((tMode === 'w' ? '按周汇总 · ' : '按月汇总 · ') + n + (tMode === 'w' ? ' 周' : ' 个月') + ' · 覆盖 ' + cnt + ' 个批次 · 低压率=区间合计低压÷区间合计投产数（各工段独立）')) + tip;
     }
   }
 
