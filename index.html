@@ -1023,7 +1023,7 @@ body.pmonly #pm{display:block !important}
             <label>补充说明（选填，如近期换料/设备异常）<textarea id="aiNote" placeholder="例：本月换了新批电解液；3 号线换了新夹具"></textarea></label>
             <label>接口地址（留空=默认 Worker 代理）<input id="aiBase" type="text" autocomplete="off" placeholder="默认走本厂 Worker 代理，一般留空"></label>
             <div class="airow"><label>豆包（火山方舟）Key<input id="aiArkKey" type="password" autocomplete="off" placeholder="选豆包模型时填方舟的 API Key"></label></div>
-            <label>豆包模型 ID（选豆包时生效）<input id="aiArkModel" type="text" autocomplete="off" placeholder="doubao-seed-1-6-flash-250828 或 ep-xxxxxxxx"></label>
+            <label>豆包模型 ID（选豆包时生效）<input id="aiArkModel" type="text" autocomplete="off" placeholder="doubao-seed-2-2-turbo-261215 或 ep-xxxxxxxx"></label>
             <div class="ocvnote" id="aiState">Key 只保存在本机浏览器，不会上传到本站。</div>
             <details class="aiwrk"><summary>直连报「Failed to fetch」？点这里看免费的 Worker 代理代码</summary><pre id="aiWrkCode">export default {
   async fetch(req) {
@@ -5101,7 +5101,7 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
   function aiGetKey(){ try{ return localStorage.getItem('btcs_ai_key') || ''; }catch(e){ return ''; } }
   function aiSetKey(v){ try{ if(v) localStorage.setItem('btcs_ai_key', v); else localStorage.removeItem('btcs_ai_key'); }catch(e){} }
   function aiArkGet(){ try{ return localStorage.getItem('btcs_ai_ark') || ''; }catch(e){ return ''; } }
-  function aiArkModelGet(){ try{ return localStorage.getItem('btcs_ai_ark_model') || 'doubao-seed-1-6-flash-250828'; }catch(e){ return 'doubao-seed-1-6-flash-250828'; } }
+  function aiArkModelGet(){ try{ return localStorage.getItem('btcs_ai_ark_model') || 'doubao-seed-2-2-turbo-261215'; }catch(e){ return 'doubao-seed-2-2-turbo-261215'; } }
   function aiModelPick(){
     var v = (aiElModel && aiElModel.value) || 'glm-4.7-flash';
     if(v === '__doubao'){
