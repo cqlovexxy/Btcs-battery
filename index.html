@@ -4093,12 +4093,152 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
       + '<small>'+esc(o.l)+' · '+esc(o.d)+' · 总投产 '+fnum(o.p)+' · OCV1 <span class="rr">'+frate(rate(o.l1,o.i1))+'</span> · OCV2 <span class="rr">'+frate(rate(o.l2,o.i2))+'</span></small></div>';
   }
 
+  function mdlCap(m){
+    var t = String(m || '').match(/(\d{4,6})\s*mAh/i);
+    return t ? +t[1] : null;
+  }
+  function modelAdv(m){
+    var ls = FLAT.filter(function(o){ return o.m === m && o.i1; });
+    if(!ls.length) return '';
+    var it = [], I = 0, L = 0;
+    ls.forEach(function(o){ I += o.i1; L += (o.l1 || 0); });
+    var r = I ? L/I*100 : null;
+    var gI = 0, gL = 0;
+    FLAT.forEach(function(o){ if(!o.i1) return; gI += o.i1; gL += (o.l1 || 0); });
+    var avg = gI ? gL/gI*100 : null;
+    function item(k, tone, t, a){ it.push({k:k, tone:tone, t:t, a:a}); }
+    // 1 总体水平
+    if(r != null && avg){
+      var ratio = r/avg;
+      item('总体', ratio >= 1.3 ? 'warn' : '',
+        '共 ' + ls.length + ' 批，累计投产 ' + fnum(I) + '、低压 ' + fnum(L) + '、率 ' + pct(r) + '；全厂均值 ' + pct(avg) + '，为其 ' + ratio.toFixed(1) + ' 倍',
+        ratio >= 1.3
+          ? '型号整体偏高：按「型号专题」推，先锁 3 个变量（注液量、化成柜温区、静置时间）做同型号 A/B 对比。'
+          : (ratio <= 0.8 ? '整体好于均值：把它的参数当基准，供同容量/同结构型号对标。' : '整体接近全厂均值：重点治单批尖峰，不必大改整个型号的工艺。'));
+    }
+    // 2 跨线差异
+    var lm = {}, lo = [];
+    ls.forEach(function(o){
+      if(!lm[o.l]){ lm[o.l] = {l:o.l, i:0, k:0}; lo.push(lm[o.l]); }
+      lm[o.l].i += o.i1; lm[o.l].k += (o.l1 || 0);
+    });
+    var okL = lo.filter(function(x){ return x.i >= 5000; });
+    if(okL.length >= 2){
+      okL.sort(function(a,b){ return a.k/a.i - b.k/b.i; });
+      var bt = okL[0], wl = okL[okL.length-1];
+      var rb = bt.k/bt.i*100, rw = wl.k/wl.i*100;
+      if(rw - rb >= 0.3){
+        item('跨线', 'warn', '最好 ' + bt.l + ' ' + pct(rb) + '（' + fnum(bt.i) + '），最差 ' + wl.l + ' ' + pct(rw) + '，差 ' + (rw-rb).toFixed(2) + 'pp',
+          '同型号跨线差距属纯工艺差异：拿 ' + bt.l + ' 的注液计量、烘烤曲线、化成柜位逐项对标 ' + wl.l + '，先把参数对齐再谈设备。');
+      } else {
+        item('跨线', '', '各线体集中在 ' + pct(rb) + ' ~ ' + pct(rw) + '，差距不到 0.3pp',
+          '线间一致，问题更可能来自来料或型号设计，优先查正极批次一致性与卷绕/装配。');
+      }
+    } else if(lo.length === 1){
+      var onlyL = lo[0], lI = 0, lL = 0;
+      FLAT.forEach(function(o){ if(o.l === onlyL.l && o.i1){ lI += o.i1; lL += (o.l1 || 0); } });
+      var lr = lI ? lL/lI*100 : null;
+      item('线体', '', '该型号只在 ' + onlyL.l + ' 生产（' + ls.length + ' 批），该线整体 ' + pct(lr),
+        '没有跨线对照：拿本型号 ' + pct(r) + ' 与本线体均值 ' + pct(lr) + ' 比，若明显偏高，优先查该型号的来料一致性与装配（卷绕/入壳）。');
+    }
+    // 3 三个月趋势
+    var ms = {}, mk = [];
+    ls.forEach(function(o){
+      var p = String(o.d || '').split('-');
+      if(p.length < 3) return;
+      var k = p[0] + '-' + p[1];
+      if(!ms[k]){ ms[k] = {i:0, l:0}; mk.push(k); }
+      ms[k].i += o.i1; ms[k].l += (o.l1 || 0);
+    });
+    mk.sort();
+    function rr(keys){
+      var i2 = 0, l2 = 0;
+      keys.forEach(function(k){ i2 += ms[k].i; l2 += ms[k].l; });
+      return i2 ? l2/i2*100 : null;
+    }
+    if(mk.length >= 6){
+      var a3 = rr(mk.slice(-3)), b3 = rr(mk.slice(-6, -3));
+      if(a3 != null && b3 != null){
+        var dl = a3 - b3;
+        item('趋势', dl >= 0.5 ? 'warn' : '',
+          '近 3 个月 ' + pct(a3) + '，前 3 个月 ' + pct(b3) + '，' + (dl >= 0 ? '上升 ' : '下降 ') + Math.abs(dl).toFixed(2) + 'pp',
+          dl >= 0.5 ? '在恶化：按周追踪，先核对这 3 个月的工艺变更与来料批次，必要时停线复核注液量与封口。'
+            : (dl <= -0.5 ? '在改善：把这几月的措施固化成 SOP，再复制到同容量型号。' : '基本平稳：按批监控即可，不必额外改工艺。'));
+      }
+    } else if(ls.length >= 4){
+      var sb = ls.slice().sort(byDate), hf = Math.floor(sb.length/2);
+      function sumRate(arr){
+        var i3 = 0, l3 = 0;
+        arr.forEach(function(o){ i3 += o.i1; l3 += (o.l1 || 0); });
+        return i3 ? l3/i3*100 : null;
+      }
+      var ae = sumRate(sb.slice(hf)), be = sumRate(sb.slice(0, hf));
+      if(ae != null && be != null){
+        var d3 = ae - be;
+        item('趋势', d3 >= 0.5 ? 'warn' : '',
+          '近 ' + (sb.length - hf) + ' 批 ' + pct(ae) + '，前 ' + hf + ' 批 ' + pct(be) + '，' + (d3 >= 0 ? '上升 ' : '下降 ') + Math.abs(d3).toFixed(2) + 'pp',
+          d3 >= 0.5 ? '近期在恶化：按批追踪，核对这段时间的工艺变更与来料批次。'
+            : (d3 <= -0.5 ? '近期在改善：把这段的做法固化成 SOP。' : '前后基本持平：按批监控即可。'));
+      }
+    }
+    // 4 批次标杆
+    var cand = ls.filter(function(o){ return o.i1 >= 500; });
+    if(cand.length >= 3){
+      var bs = cand.slice().sort(function(a,b){ return (a.l1||0)/a.i1 - (b.l1||0)/b.i1; });
+      var bp1 = bs[0], wp1 = bs[bs.length-1];
+      var rb2 = (bp1.l1||0)/bp1.i1*100, rw2 = (wp1.l1||0)/wp1.i1*100;
+      if(rw2 - rb2 >= 0.5){
+        item('批次', 'warn', '最好批 ' + bp1.b + '（' + bp1.d + '）' + pct(rb2) + '，最差批 ' + wp1.b + '（' + wp1.d + '）' + pct(rw2),
+          '拿最好批反查工艺记录（注液量、封口温度、化成柜位）写成标准；最差批按 8D 复盘，确认是否同一台设备/同一班次。');
+      }
+    }
+    // 5 过程流失
+    var pS = 0, iS = 0, i1b = 0, i2b = 0;
+    ls.forEach(function(o){
+      if(o.p != null && o.i1 != null){ pS += o.p; iS += o.i1; }
+      if(o.i1 != null && o.i2 != null){ i1b += o.i1; i2b += o.i2; }
+    });
+    var ia = pS ? (pS - iS)/pS*100 : null, ib = i1b ? (i1b - i2b)/i1b*100 : null;
+    if((ia != null && ia >= 2) || (ib != null && ib >= 3)){
+      item('过程', '',
+        '未进 OCV1 ' + pct(ia) + (pS ? '（' + fnum(pS - iS) + ' 只）' : '') + '，OCV1→OCV2 未转入 ' + pct(ib) + (i1b ? '（' + fnum(i1b - i2b) + ' 只）' : ''),
+        '除低压外还有一批没测到：核对该型号排产上线率与 OCV2 转运记录，别把「未测」当「良品」。');
+    }
+    // 6 同容量对标
+    var cap = mdlCap(m);
+    if(cap){
+      var peers = {};
+      FLAT.forEach(function(o){
+        if(o.m === m || !o.i1 || o.l1 == null) return;
+        if(mdlCap(o.m) !== cap) return;
+        if(!peers[o.m]) peers[o.m] = {m:o.m, i:0, l:0};
+        peers[o.m].i += o.i1; peers[o.m].l += o.l1;
+      });
+      var pa = Object.keys(peers).map(function(k){ return peers[k]; }).filter(function(x){ return x.i >= 5000; });
+      if(pa.length){
+        pa.sort(function(a,b){ return a.l/a.i - b.l/b.i; });
+        var bpe = pa[0], bpr = bpe.l/bpe.i*100;
+        if(r != null && r - bpr >= 0.3){
+          item('对标', 'warn', '同为 ' + cap + 'mAh 的 ' + String(bpe.m).split('(')[0] + ' 只有 ' + pct(bpr) + '（' + fnum(bpe.i) + '）',
+            '同容量对标最直接：比两型号的体系配方、卷绕张力与注液量，找到差异点再改工艺。');
+        }
+      }
+    }
+    var h = '<div class="ocvadv" style="margin:2px 0 10px"><div class="ocvch"><b>型号改善建议</b><span>' + esc(m) + ' · 基于 ' + ls.length + ' 批</span></div>';
+    it.slice(0, 5).forEach(function(x){
+      h += '<div class="advit ' + x.tone + '"><div class="advk">' + esc(x.k) + '</div><div class="advt">' + esc(x.t) + '</div><div class="adva">' + esc(x.a) + '</div></div>';
+    });
+    h += '</div>';
+    return h;
+  }
+
   function render(){
     var q = inp.value.trim();
     if(!q){ out.innerHTML = ''; return; }
     var hit = search(q);
     if(!hit.length){ out.innerHTML = '<div class="plEmpty">没匹配到批次或型号，换个片段试试（如 ZL12 / PLC10248145 / 12500）。</div>'; return; }
-    out.innerHTML = hit.map(hitHtml).join('') + (hit.length>=30 ? '<div class="plEmpty">仅显示前 30 条，请补充更多字符。</div>' : '');
+    var listH = hit.map(hitHtml).join('') + (hit.length>=30 ? '<div class="plEmpty">仅显示前 30 条，请补充更多字符。</div>' : '');
+    out.innerHTML = (hit[0] && hit[0].m ? modelAdv(hit[0].m) : '') + listH;
     if(cur){
       var el = out.querySelector('[data-i="'+FLAT.indexOf(cur)+'"]');
       if(el) el.classList.add('on');
