@@ -5110,9 +5110,9 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
     var db = aiArkModelGet();
     var glm = ['glm-4.7-flash', 'glm-4.5-flash'];
     var chain;
-    if(!pick || pick === 'auto'){ chain = glm.concat([db]); }
+    if(!pick || pick === 'auto'){ chain = ['glm-4.7-flash', db, 'glm-4.5-flash']; }
     else if(String(pick).toLowerCase().indexOf('doubao') === 0 || String(pick).indexOf('ep-') === 0){ chain = [pick].concat(glm); }
-    else { chain = [pick].concat(glm).concat([db]); }
+    else { chain = [pick, db].concat(glm); }
     var out = [];
     chain.forEach(function(m){ if(m && out.indexOf(m) < 0) out.push(m); });
     return out;
