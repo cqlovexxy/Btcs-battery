@@ -3619,7 +3619,7 @@ function render(){
 
   if(isDevTab){
     try{ pcaEnsure(); }catch(e){}
-    elHint.innerHTML = '<span>AI 模块 · AI 分析 · 基于全库 <b>'+(PCA_ROWS.length||2700)+'</b> 条异常台账 + <b>'+(DATA.length||96)+'</b> 个在用型号 · 可加补充条件 · 结果仅供参考</span>';
+    elHint.innerHTML = '<span>AI 模块 · AI 分析 · 基于全站数据：型号库 <b>'+(DATA.length||96)+'</b> 个 · OCV <b>'+((typeof FLAT!=="undefined"&&FLAT.length)||1282)+'</b> 批 · 异常台账 <b>'+(PCA_ROWS.length||2700)+'</b> 条 · 排产表 · 可加补充条件 · 结果仅供参考</span>';
     return;
   }
 
@@ -5375,49 +5375,102 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
 
   // ==================== AI 分析 · 开发测试 ====================
   function devCtx(){
-    var rows = [];
-    try{ if(PCA_ROWS && PCA_ROWS.length) rows = PCA_ROWS; }catch(e){ rows = []; }
     var out = [];
-    out.push('【台账规模】2026 年异常记录 ' + rows.length + ' 条；在用型号 ' + DATA.length + ' 个');
-    var openN = 0, overN = 0, pc = {}, cc = {}, dc = {}, mc = {}, mu = {}, ph = {};
+    var rows = []; try{ if(PCA_ROWS && PCA_ROWS.length){ rows = PCA_ROWS; } }catch(e){}
+    var flat = []; try{ if(FLAT && FLAT.length){ flat = FLAT; } }catch(e){}
+    var mu = []; try{ if(DATA && DATA.length){ mu = DATA; } }catch(e){}
+
+    /* ===== 型号库（直接读 DATA 字段 t/cap/rate/p/n）===== */
+    var li = 0, na = 0, capB = [0, 0, 0, 0], rateB = {}, pos = {}, neg = {}, capMin = 0, capMax = 0;
+    mu.forEach(function(d){
+      var tt = String(d.t || '').toLowerCase();
+      if(tt === 'na'){ na++; } else if(tt === 'li'){ li++; }
+      else { var nm0 = String(d.m || '').toUpperCase(); if(nm0.charAt(1) === 'N'){ na++; } else { li++; } }
+      var cv = parseFloat(String(d.cap == null ? '' : d.cap).replace(/[^\d.]/g, ''));
+      if(cv > 0){ var cah = cv / 1000; if(!capMin || cah < capMin){ capMin = cah; } if(cah > capMax){ capMax = cah; } capB[cah <= 3 ? 0 : (cah <= 6 ? 1 : (cah <= 10 ? 2 : 3))]++; }
+      var rv = parseFloat(String(d.rate == null ? '' : d.rate).replace(/[^\d.]/g, ''));
+      if(rv > 0){ var rk = rv >= 60 ? '>=60C' : (rv >= 40 ? '40-50C' : (rv >= 20 ? '20-40C' : '<20C')); rateB[rk] = (rateB[rk] || 0) + 1; }
+      var pp = String(d.p || '').trim(); if(pp){ pos[pp] = (pos[pp] || 0) + 1; }
+      var nn = String(d.n || '').trim(); if(nn){ neg[nn] = (neg[nn] || 0) + 1; }
+    });
+
+    /* ===== OCV 全站 ===== */
+    var oI1 = 0, oL1 = 0, oI2 = 0, oL2 = 0, od0 = '', od1 = '', ol = {}, om = {}, omo = {}, omk = [];
+    flat.forEach(function(o){
+      oI1 += (o.i1 || 0); oL1 += (o.l1 || 0); oI2 += (o.i2 || 0); oL2 += (o.l2 || 0);
+      if(o.d){ var ds = String(o.d); if(!od0 || ds < od0){ od0 = ds; } if(!od1 || ds > od1){ od1 = ds; } }
+      if(o.i1){
+        var lk = o.l || '—'; if(!ol[lk]){ ol[lk] = { i: 0, l: 0 }; } ol[lk].i += o.i1; ol[lk].l += (o.l1 || 0);
+        var mk2 = o.m || '—'; if(!om[mk2]){ om[mk2] = { i: 0, l: 0, c: 0 }; } om[mk2].i += o.i1; om[mk2].l += (o.l1 || 0); om[mk2].c++;
+        if(o.d){ var mo = String(o.d).slice(0, 7); if(!omo[mo]){ omo[mo] = { i: 0, l: 0 }; omk.push(mo); } omo[mo].i += o.i1; omo[mo].l += (o.l1 || 0); }
+      }
+    });
+
+    /* ===== 排产（解析页面排产表）===== */
+    var pCnt = 0, pPcs = 0, pMu = {};
+    try{
+      var trs = document.querySelectorAll('.ptable tbody tr');
+      for(var ti = 0; ti < trs.length; ti++){
+        var tds = trs[ti].children; if(!tds || tds.length < 5){ continue; }
+        var pmu = String(tds[1].textContent || '').trim();
+        var pq = parseFloat(String(tds[3].textContent || '').replace(/[^\d.]/g, ''));
+        if(!pmu || !pq){ continue; }
+        pCnt++; pPcs += pq; pMu[pmu] = (pMu[pmu] || 0) + pq;
+      }
+    }catch(e){}
+
+    /* ===== 异常台账 ===== */
+    var openN = 0, overN = 0, pc = {}, cc = {}, dc = {}, mc = {}, mmu = {}, ph = {};
     rows.forEach(function(r){
-      if((r.cl || '').indexOf('未关闭') >= 0) openN++;
-      if(r.od) overN++;
-      if(r.pb) pc[r.pb] = (pc[r.pb] || 0) + 1;
-      if(r.cn) cc[r.cn] = (cc[r.cn] || 0) + 1;
-      (r.dep ? r.dep.split('·') : []).forEach(function(k){ if(k) dc[k] = (dc[k] || 0) + 1; });
-      var m = String(r.dt || '').slice(0, 7); if(/^\d{4}-\d{2}$/.test(m)) mc[m] = (mc[m] || 0) + 1;
-      if(r.mu) mu[r.mu] = (mu[r.mu] || 0) + 1;
-      var k = String(r.x || '').replace(/\s+/g, ' ').trim().slice(0, 20); if(k) ph[k] = (ph[k] || 0) + 1;
+      if(String(r.cl || '').indexOf('未关闭') >= 0){ openN++; }
+      if(r.od){ overN++; }
+      if(r.pb){ pc[r.pb] = (pc[r.pb] || 0) + 1; }
+      if(r.cn){ cc[r.cn] = (cc[r.cn] || 0) + 1; }
+      (r.dep ? r.dep.split('·') : []).forEach(function(k){ if(k){ dc[k] = (dc[k] || 0) + 1; } });
+      var mm3 = String(r.dt || '').slice(0, 7); if(/^\d{4}-\d{2}$/.test(mm3)){ mc[mm3] = (mc[mm3] || 0) + 1; }
+      if(r.mu){ mmu[r.mu] = (mmu[r.mu] || 0) + 1; }
+      var kk = String(r.x || '').replace(/\s+/g, ' ').trim().slice(0, 20); if(kk){ ph[kk] = (ph[kk] || 0) + 1; }
     });
-    out.push('【状态】未关闭 ' + openN + ' 条，超期(>30 天) ' + overN + ' 条');
-    function top(o, n, label){
+
+    function topStr(o, n){
       var a = Object.keys(o).map(function(k){ return [k, o[k]]; }).sort(function(x, y){ return y[1] - x[1]; }).slice(0, n);
-      if(a.length) out.push(label + a.map(function(x){ return x[0] + ' ' + x[1] + '条'; }).join('；'));
+      return a.map(function(x){ return x[0] + ' ' + x[1]; }).join('；');
     }
-    top(pc, 6, '【工序 TOP6】');
-    top(cc, 6, '【异常类别 TOP6】');
-    top(dc, 5, '【责任部门 TOP5】');
-    top(mu, 6, '【异常最多型号 TOP6】');
-    top(ph, 5, '【高频现象 TOP5】');
-    var mk = Object.keys(mc).sort().slice(-6);
-    if(mk.length) out.push('【月度·近 6 月】' + mk.map(function(m){ return m + ' ' + mc[m] + '条'; }).join('；'));
-    var pos = {}, neg = {}, li = 0, na = 0;
-    DATA.forEach(function(d){
-      var pp = String(d.p || '').trim(); if(pp) pos[pp] = (pos[pp] || 0) + 1;
-      var nn = String(d.n || '').trim(); if(nn) neg[nn] = (neg[nn] || 0) + 1;
-      var nm = String(d.m || '').toUpperCase();
-      if(nm.charAt(1) === 'N') na++; else li++;
-    });
-    var pa = Object.keys(pos).map(function(k){ return [k, pos[k]]; }).sort(function(x, y){ return y[1] - x[1]; }).slice(0, 8);
-    if(pa.length) out.push('【在用正极体系 TOP8】' + pa.map(function(x){ return x[0] + ' ' + x[1] + '型号'; }).join('；'));
-    var na2 = Object.keys(neg).map(function(k){ return [k, neg[k]]; }).sort(function(x, y){ return y[1] - x[1]; }).slice(0, 8);
-    if(na2.length) out.push('【在用负极体系 TOP8】' + na2.map(function(x){ return x[0] + ' ' + x[1] + '型号'; }).join('；'));
-    out.push('【体系构成】锂电型号 ' + li + ' 个、钠电型号 ' + na + ' 个');
+
+    out.push('【全站规模】型号库 ' + mu.length + ' 个 · OCV 实测 ' + flat.length + ' 批（' + (od0 || '—') + ' 至 ' + (od1 || '—') + '）· 排产 ' + pCnt + ' 行 · 异常台账 ' + rows.length + ' 条');
+    out.push('【型号库·体系】锂电 ' + li + ' 个、钠电 ' + na + ' 个（合计 ' + mu.length + ' 个）；容量 ' + (capMin ? (capMin.toFixed(1) + '-' + capMax.toFixed(1) + 'Ah') : '—') + '，分档 <=3Ah ' + capB[0] + ' / 3-6Ah ' + capB[1] + ' / 6-10Ah ' + capB[2] + ' / >10Ah ' + capB[3] + ' 个；倍率档 ' + ['<20C', '20-40C', '40-50C', '>=60C'].map(function(k){ return k + ' ' + (rateB[k] || 0); }).join(' / '));
+    if(Object.keys(pos).length){ out.push('【在用正极 ' + Object.keys(pos).length + ' 种 · TOP8】' + topStr(pos, 8) + ' 型号'); }
+    if(Object.keys(neg).length){ out.push('【在用负极 ' + Object.keys(neg).length + ' 种 · TOP8】' + topStr(neg, 8) + ' 型号'); }
+
+    if(oI1){
+      out.push('【OCV 全站】OCV1 投入 ' + oI1 + ' 只 / 低压 ' + oL1 + ' 只 / ' + (oL1 / oI1 * 100).toFixed(2) + '%；OCV2 投入 ' + oI2 + ' 只 / 低压 ' + oL2 + ' 只 / ' + (oI2 ? (oL2 / oI2 * 100).toFixed(2) : '—') + '%');
+      var la = Object.keys(ol).map(function(k){ return { n: k, r: ol[k].l / ol[k].i * 100, i: ol[k].i }; }).sort(function(a, b){ return b.r - a.r; });
+      if(la.length){ out.push('【线体·低压率】' + la.map(function(x){ return x.n + ' ' + x.r.toFixed(2) + '%'; }).join('；')); }
+      var ma = Object.keys(om).filter(function(k){ return om[k].i >= 10000; }).map(function(k){ return { n: k, r: om[k].l / om[k].i * 100, i: om[k].i, l: om[k].l, c: om[k].c }; }).sort(function(a, b){ return b.r - a.r; }).slice(0, 5);
+      if(ma.length){ out.push('【型号·低压率前 5（投产>=1万）】' + ma.map(function(x){ return x.n + ' ' + x.r.toFixed(2) + '%(' + x.l + '/' + x.i + ')'; }).join('；')); }
+      omk.sort();
+      if(omk.length){ out.push('【月度 OCV1 低压率】' + omk.slice(-8).map(function(m){ return m + ' ' + (omo[m].l / omo[m].i * 100).toFixed(2) + '%(' + omo[m].l + '/' + omo[m].i + ')'; }).join('；')); }
+      var wb = flat.filter(function(o){ return (o.i1 || 0) >= 1000; }).sort(function(a, b){ return (b.l1 || 0) / b.i1 - (a.l1 || 0) / a.i1; }).slice(0, 3);
+      if(wb.length){ out.push('【最差批次】' + wb.map(function(o){ return o.b + '(' + o.m + ' ' + o.l + ' ' + o.d + ') ' + (o.l1 || 0) + '/' + o.i1 + ' ' + ((o.l1 || 0) / o.i1 * 100).toFixed(2) + '%'; }).join('；')); }
+    }
+    if(pCnt){
+      var ptop = Object.keys(pMu).map(function(k){ return [k, pMu[k]]; }).sort(function(a, b){ return b[1] - a[1]; }).slice(0, 5);
+      out.push('【排产规模】' + pCnt + ' 行 · 合计 ' + Math.round(pPcs / 10000) + ' 万只；主力型号 ' + ptop.map(function(x){ return x[0] + ' ' + Math.round(x[1] / 1000) + 'k'; }).join('；'));
+    }
+
+    out.push('【台账状态】未关闭 ' + openN + ' 条、超期(>30天) ' + overN + ' 条');
+    if(Object.keys(pc).length){ out.push('【异常·工序 TOP6】' + topStr(pc, 6) + ' 条'); }
+    if(Object.keys(cc).length){ out.push('【异常·类别 TOP6】' + topStr(cc, 6) + ' 条'); }
+    if(Object.keys(dc).length){ out.push('【异常·责任部门 TOP5】' + topStr(dc, 5) + ' 条'); }
+    if(Object.keys(mmu).length){ out.push('【异常·最多型号 TOP6】' + topStr(mmu, 6) + ' 条'); }
+    if(Object.keys(ph).length){ out.push('【异常·高频现象 TOP5】' + topStr(ph, 5) + ' 条'); }
+    var mk3 = Object.keys(mc).sort().slice(-6);
+    if(mk3.length){ out.push('【异常·月度近 6 月】' + mk3.map(function(m){ return m + ' ' + mc[m] + '条'; }).join('；')); }
     return out.join('\n');
   }
+  try{ window.__devCtx = devCtx; }catch(e){}
 
-  var AI_SYS_DEV = '你是锂/钠电芯工厂的资深工艺与研发（PE·R&D）助手，服务新品导入与试产阶段。'
+  var AI_SYS_DEV = '你是锂/钠电芯工厂的资深工艺与研发（PE·R&D）助手，服务新品导入与试产阶段；可用依据是工厂全站数据（型号库 / OCV 实测 / 产线排产 / 异常台账）。'
     + '只依据用户给出的台账统计与补充条件判断，不编造数字，不重复原始数据。'
     + '输出严格分四段，段首依次为「一、开发阶段重点风险」「二、需要验证的项目与判据」「三、试产/小批量方案」「四、量产前必须固化的条件」，每段 2-4 条，每条一行以“- ”开头。'
     + '验证项写清测什么、怎么测、判据多少（如注液量 ±0.3%、水分 ≤300ppm、OCV 压降 ≤5mV/7d、低压率 ≤0.5%、厚度 Cpk ≥1.33）。'
@@ -5442,6 +5495,20 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
       devAiGo.disabled = true;
       devAiGo.textContent = '分析中…';
       devAiOut.innerHTML = '<div class="ainote">正在调用模型，约 10-40 秒…</div>';
+      if(!PCA_ROWS.length){
+        try{ if(typeof pcaEnsure === 'function'){ pcaEnsure(); } }catch(e){}
+        var _w = 0;
+        var _wt = setInterval(function(){
+          _w++;
+          if(PCA_ROWS.length || _w > 20){
+            clearInterval(_wt);
+            devAiGo.disabled = false;
+            devAiGo.textContent = label;
+            if(devAiGo.onclick){ devAiGo.onclick(); }
+          }
+        }, 300);
+        return;
+      }
       var ctx = '';
       try{ ctx = devCtx(); }catch(err){ ctx = ''; }
       if(!ctx){ devAiOut.innerHTML = '<div class="aiwarn">台账或型号库还没加载完，稍等一下再点。</div>'; devAiGo.disabled = false; devAiGo.textContent = label; return; }
