@@ -418,6 +418,7 @@ details.pline[open]>summary{border-bottom:1px solid #eef3f2}
 .ocvlg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
 .ocvnote{font-size:10.5px;color:#9aa8a4;margin:5px 2px 0;line-height:1.6}.ocvadv{margin-top:4px}.advit{border-left:3px solid #cfe8e1;background:#fbfdfc;border-radius:0 8px 8px 0;padding:6px 8px 7px 10px;margin:0 0 9px}.advit.warn{border-left-color:#e08a5c;background:#fdf7f3}.advk{display:inline-block;font-size:10px;color:#0f5f56;background:#e8f4f1;border-radius:999px;padding:1px 7px;margin-bottom:4px}.advit.warn .advk{color:#a63d0d;background:#fbe7d8}.advt{font-size:12px;color:#22302e;line-height:1.62}.adva{font-size:11.5px;color:#5c6f6b;line-height:1.62;margin-top:3px}
 .aiblk{margin-top:10px;border-top:1px dashed #d9e7e3;padding-top:9px}.aihd{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:#22302e}.aihd b{font-weight:600}.aitag{font-size:9.5px;color:#0f5f56;background:#e8f4f1;border-radius:999px;padding:1px 6px}.aibtn{margin-left:auto;font-size:11px;color:#0f5f56;background:#f0f7f5;border:1px solid #d9e7e3;border-radius:8px;padding:3px 9px;cursor:pointer}.aibtn+.aibtn{margin-left:0}.aibtn:active{background:#e2f0ec}.aibtn[disabled]{opacity:.55}.aicfg{margin-top:8px;font-size:11px;color:#5c6f6b}.aicfg label{display:block;margin-bottom:6px}.aicfg input,.aicfg select,.aicfg textarea{width:100%;box-sizing:border-box;margin-top:3px;font-size:11.5px;padding:5px 7px;border:1px solid #dde9e6;border-radius:7px;background:#fff;color:#22302e;font-family:inherit}.aicfg textarea{resize:vertical;min-height:42px}.airow{display:flex;gap:6px;align-items:flex-end}.airow>label{flex:1}.airow .aibtn{margin-left:0}.aio{margin-top:8px;font-size:12px;line-height:1.68;color:#22302e;white-space:pre-wrap;word-break:break-word}.aio .ainote{font-size:10.5px;color:#9aa8a4;margin-top:6px;white-space:normal}.aiout{border-left:3px solid #cfe8e1;background:#fbfdfc;border-radius:0 8px 8px 0;padding:8px 10px}.aiwarn{border-left:3px solid #e08a5c;background:#fdf7f3;border-radius:0 8px 8px 0;padding:8px 10px;font-size:11.5px;color:#7a4a2c}
+.aiwrk{margin:4px 0 8px;font-size:11px;color:#5c6f6b}.aiwrk summary{cursor:pointer;color:#0f5f56;line-height:1.6}.aiwrk pre{white-space:pre-wrap;font-size:10px;line-height:1.5;background:#f6faf9;border:1px solid #e4eeeb;border-radius:7px;padding:7px;margin:6px 0;max-height:200px;overflow:auto;font-family:ui-monospace,Menlo,Consolas,monospace}.aiwrk .aibtn{margin-left:0}
 .ocvsc{overflow:auto;-webkit-overflow-scrolling:touch;max-height:272px;margin-top:2px;border-radius:9px;border:1px solid #eef2f1}
 .ocvtab{border-collapse:collapse;font-size:11px;min-width:100%;width:100%}
 .ocvtab th,.ocvtab td{border-bottom:1px solid #f1f5f4;padding:5px 7px;white-space:nowrap;text-align:right}
@@ -1014,7 +1015,24 @@ body.pmonly #pm{display:block !important}
             <label>智谱 API Key<input id="aiKey" type="password" autocomplete="off" placeholder="粘贴 bigmodel.cn 的 API Key"></label>
             <div class="airow"><label>模型<select id="aiModel"><option value="glm-4.7-flash">GLM-4.7-Flash（免费）</option><option value="glm-4.5-flash">GLM-4.5-Flash（免费）</option><option value="glm-5.3-flash">GLM-5.3-Flash（付费，更准）</option></select></label><button type="button" class="aibtn" id="aiSave">保存</button><button type="button" class="aibtn" id="aiDel">清除</button></div>
             <label>补充说明（选填，如近期换料/设备异常）<textarea id="aiNote" placeholder="例：本月换了新批电解液；3 号线换了新夹具"></textarea></label>
+            <label>接口地址（留空=直连智谱；直连被跨域拦时填 Cloudflare Worker 地址）<input id="aiBase" type="text" autocomplete="off" placeholder="https://btcs-ai.xxx.workers.dev"></label>
             <div class="ocvnote" id="aiState">Key 只保存在本机浏览器，不会上传到本站。</div>
+            <details class="aiwrk"><summary>直连报「Failed to fetch」？点这里看免费的 Worker 代理代码</summary><pre id="aiWrkCode">export default {
+  async fetch(req) {
+    const cors = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'POST,OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type,Authorization'
+    };
+    if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+    const r = await fetch('https://open.bigmodel.cn/api/paas/v4/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': req.headers.get('Authorization') || '' },
+      body: await req.text()
+    });
+    return new Response(r.body, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });
+  }
+};</pre><button type="button" class="aibtn" id="aiWrkCopy">复制代码</button></details>
           </div>
           <div class="aio" id="aiOut"></div>
         </div>
@@ -5066,6 +5084,7 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
 
   // ==================== AI 分析（智谱 GLM 免费档 / 前端直连） ====================
   var AI_URL = 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
+  function aiUrl(){ try{ var b = String(localStorage.getItem('btcs_ai_base') || '').trim(); return b || AI_URL; }catch(e){ return AI_URL; } }
   var aiElCfg = document.getElementById('aiCfg'), aiElBtn = document.getElementById('aiCfgBtn'),
       aiElGo = document.getElementById('aiGo'), aiElOut = document.getElementById('aiOut'),
       aiElKey = document.getElementById('aiKey'), aiElModel = document.getElementById('aiModel'),
@@ -5075,9 +5094,12 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
   function aiSetKey(v){ try{ if(v) localStorage.setItem('btcs_ai_key', v); else localStorage.removeItem('btcs_ai_key'); }catch(e){} }
   function aiState(t){ if(aiElState) aiElState.textContent = t; }
   if(aiElKey){ aiElKey.value = aiGetKey(); }
+  var aiElBase = document.getElementById('aiBase');
+  try{ if(aiElBase) aiElBase.value = localStorage.getItem('btcs_ai_base') || ''; }catch(e){}
   try{ var _am = localStorage.getItem('btcs_ai_model'); if(_am && aiElModel) aiElModel.value = _am; }catch(e){}
   if(aiElBtn){ aiElBtn.onclick = function(){ aiElCfg.hidden = !aiElCfg.hidden; if(!aiElCfg.hidden && aiElKey) aiElKey.focus(); }; }
-  if(aiElSave){ aiElSave.onclick = function(){ aiSetKey(String(aiElKey.value || '').trim()); try{ localStorage.setItem('btcs_ai_model', aiElModel.value); }catch(e){} aiState(aiGetKey() ? '已保存（本机）· 模型 ' + aiElModel.value : '已清空 Key'); }; }
+  if(aiElSave){ aiElSave.onclick = function(){ aiSetKey(String(aiElKey.value || '').trim());
+    try{ var bv = String((aiElBase && aiElBase.value) || '').trim(); if(bv) localStorage.setItem('btcs_ai_base', bv); else localStorage.removeItem('btcs_ai_base'); }catch(e){} try{ localStorage.setItem('btcs_ai_model', aiElModel.value); }catch(e){} aiState(aiGetKey() ? '已保存（本机）· 模型 ' + aiElModel.value : '已清空 Key'); }; }
   if(aiElDel){ aiElDel.onclick = function(){ aiSetKey(''); aiElKey.value = ''; aiState('已清除 Key'); }; }
 
   function aiCtx(){
@@ -5126,7 +5148,7 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
   function aiCall(model, messages){
     var ctl = ('AbortController' in window) ? new AbortController() : null;
     var timer = ctl ? setTimeout(function(){ ctl.abort(); }, 60000) : null;
-    return fetch(AI_URL, {
+    return fetch(aiUrl(), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + aiGetKey() },
       body: JSON.stringify({ model: model, messages: messages, temperature: 0.3, stream: false }),
@@ -5144,6 +5166,8 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
     });
   }
 
+  var aiElWrkCopy = document.getElementById('aiWrkCopy');
+  if(aiElWrkCopy){ aiElWrkCopy.onclick = function(){ var t = (document.getElementById('aiWrkCode') || {}).innerText || ''; try{ navigator.clipboard.writeText(t); aiElWrkCopy.textContent = '已复制'; setTimeout(function(){ aiElWrkCopy.textContent = '复制代码'; }, 1600); }catch(e){ aiElWrkCopy.textContent = '复制失败，请手动选中'; } }; }
   if(aiElGo){
     aiElGo.onclick = function(){
       var key = aiGetKey();
@@ -5172,7 +5196,10 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
       }
       function finish(e){
         var m = (e && e.name === 'AbortError') ? '请求超时（60 秒）' : (e && e.message ? e.message : String(e));
-        aiElOut.innerHTML = '<div class="aiwarn">调用失败：' + aiEsc(m) + '<br>检查 Key 是否正确、额度/实名是否完成，或换一个模型再试。</div>';
+        var hint = /Failed to fetch|NetworkError|Load failed/i.test(m)
+          ? '浏览器跨域被拦（智谱接口不允许网页直连）。打开上面「设置 → Worker 代码」，在 Cloudflare 建一个免费代理，把地址填进「接口地址」即可。'
+          : '检查 Key 是否正确、账号是否已实名、免费模型是否可用，或换一个模型再试。';
+        aiElOut.innerHTML = '<div class="aiwarn">调用失败：' + aiEsc(m) + '<br>' + hint + '</div>';
         done();
       }
       function done(){ aiElGo.disabled = false; aiElGo.textContent = '让 AI 分析'; }
