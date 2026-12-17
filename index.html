@@ -966,10 +966,10 @@ body.pmonly #pm{display:block !important}
           <datalist id="devAiMuList"></datalist>
         </div>
         <div style="margin:10px 0 8px">
-          <div style="font-size:12px;color:#5a6b7a;margin-bottom:4px">补充条件（选填，会一起发给 AI）</div>
-          <textarea id="devAiQ" rows="3" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cfd8e3;border-radius:8px;font:inherit;font-size:13px;line-height:1.5" placeholder="例：新体系首次试产，关注注液量与化成；只分析 3F 叠片；两周内要出结论；目标低压率 ≤0.5%；正极换 NCM-19-02，负极不变"></textarea>
+          <div style="font-size:12px;color:#5a6b7a;margin-bottom:4px">补充条件（必填，不填不分析）</div>
+          <textarea id="devAiQ" rows="3" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cfd8e3;border-radius:8px;font:inherit;font-size:13px;line-height:1.5" placeholder="必填。例：新体系首次试产，关注注液量与化成；只分析 3F 叠片；两周内要出结论；目标低压率 ≤0.5%"></textarea>
         </div>
-        <div class="aio" id="devAiOut"><div class="ainote">按型号库 + OCV 实测 + 排产 + 全库异常台账，给出开发阶段的风险清单、验证项与量产前需固化的工艺条件。填「聚焦型号」可只统计该型号；再填补充条件可进一步收敛范围。</div></div>
+        <div class="aio" id="devAiOut"><div class="ainote">按型号库 + OCV 实测 + 排产 + 全库异常台账，给出开发阶段的风险清单、验证项与量产前需固化的工艺条件。「补充条件」必填；「聚焦型号」选填，填了只统计该型号。</div></div>
       </div>
     </div>
   </section>
@@ -5536,7 +5536,7 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
       devAiSave = document.getElementById('devAiSave'), devAiState = document.getElementById('devAiState');
   if(devAiModel){ try{ var _dm = localStorage.getItem('btcs_ai_model') || 'auto'; var _okd = false; for(var _di = 0; _di < devAiModel.options.length; _di++){ if(devAiModel.options[_di].value === _dm) _okd = true; } devAiModel.value = _okd ? _dm : 'auto'; }catch(e){} }
   if(devAiMuList){ try{ if(DATA && DATA.length){ var _dl = ''; DATA.forEach(function(d){ if(d && d.m){ _dl += '<option value="' + String(d.m).replace(/"/g, '') + '"></option>'; } }); devAiMuList.innerHTML = _dl; } }catch(e){} }
-  if(devAiMu){ try{ devAiMu.value = localStorage.getItem('btcs_ai_focus') || ''; }catch(e){} devAiMu.onchange = function(){ try{ localStorage.setItem('btcs_ai_focus', String(devAiMu.value || '').trim()); }catch(e){} }; }
+  if(devAiMu){ devAiMu.value = ''; }
   if(devAiCfgBtn && devAiCfg){ devAiCfgBtn.onclick = function(){ devAiCfg.hidden = !devAiCfg.hidden; }; }
   if(devAiSave && devAiModel){ devAiSave.onclick = function(){
     try{ localStorage.setItem('btcs_ai_model', devAiModel.value); }catch(e){}
@@ -5547,6 +5547,12 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
 
   if(devAiGo && devAiOut){
     devAiGo.onclick = function(){
+      var note = String((devAiQ && devAiQ.value) || '').trim();
+      if(!note){
+        devAiOut.innerHTML = '<div class="aiwarn">请先填写「补充条件」再点分析（例：关注注液量与化成 / 只分析 3F 叠片 / 目标低压率 ≤0.5%）。</div>';
+        try{ if(devAiQ){ devAiQ.focus(); } }catch(e){}
+        return;
+      }
       var label = devAiGo.textContent;
       devAiGo.disabled = true;
       devAiGo.textContent = '分析中…';
@@ -5571,8 +5577,7 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
       try{ ctx = devCtx(focus); }catch(err){ ctx = ''; }
       if(!ctx){ devAiOut.innerHTML = '<div class="aiwarn">台账或型号库还没加载完，稍等一下再点。</div>'; devAiGo.disabled = false; devAiGo.textContent = label; return; }
       if(devAiModel && aiElModel){ aiElModel.value = devAiModel.value; }
-      var note = String((devAiQ && devAiQ.value) || '').trim();
-      var user = '以下是工厂开发测试参考数据：\n' + ctx + (note ? ('\n【补充条件】' + note) : '') + '\n\n请按四段结构给出开发阶段建议。';
+      var user = '以下是工厂开发测试参考数据：\n' + ctx + '\n【补充条件】' + note + '\n\n请按四段结构给出开发阶段建议。';
       var msgs = [{ role: 'system', content: AI_SYS_DEV }, { role: 'user', content: user }];
       var chain = aiChain();
       var i = 0;

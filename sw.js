@@ -1,5 +1,5 @@
 /* 贝特赛型号速查 · Service Worker（网络优先，断网回落缓存） */
-const VER = 'btcs-v114-55';
+const VER = 'btcs-v114-56';
 const CORE = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', e => {
