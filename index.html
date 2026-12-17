@@ -5205,10 +5205,10 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
   if(aiElGo){
     aiElGo.onclick = function(){
       var _pick = aiModelPick();
-      if((String(_pick).toLowerCase().indexOf('doubao') === 0 || String(_pick).toLowerCase().indexOf('ep-') === 0) && !aiArkGet()){
+      if((String(_pick).toLowerCase().indexOf('doubao') === 0 || String(_pick).toLowerCase().indexOf('ep-') === 0) && !aiArkGet() && String(aiUrl()).indexOf('2027110.xyz') < 0){
         aiElCfg.hidden = false;
         var _akEl = document.getElementById('aiArkKey'); if(_akEl) _akEl.focus();
-        aiState('选了豆包模型：先在设置里填「豆包（火山方舟）Key」并保存');
+        aiState('豆包 Key 只在高亮自定义地址时才需要；用默认代理可留空（服务端已内置）。');
         return;
       }
       aiElGo.disabled = true;
