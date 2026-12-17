@@ -901,6 +901,12 @@ body.pmonly #pm{display:block !important}
     <div class="pcproc" id="pcdep"></div>
     <div class="pcproc" id="pckw"></div>
     <div class="pcsum" id="pcsum"></div>
+    <div class="pcbox" id="anlAiBox" style="grid-column:1/-1">
+      <div class="aiblk" style="margin-top:0;border-top:0;padding-top:0">
+        <div class="aihd"><b>AI 分析</b><span class="aitag">异常模块 · 智谱 GLM 免费档</span><button type="button" class="aibtn" id="anlAiGo">让 AI 分析</button></div>
+        <div class="aio" id="anlAiOut"><div class="ainote">按当前筛选（型号 / 工序 / 部门 / 关键字 / 状态）统计异常分布后，让 AI 给出问题聚焦、根因假设、验证动作与改善措施。</div></div>
+      </div>
+    </div>
     <div id="pclist"></div>
   </section>
 
@@ -5204,6 +5210,111 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
       step();
     };
   }
+  // ==================== AI 分析 · 异常模块 ====================
+  function anlCtx(){
+    var rows = pcaFiltered({});
+    var out = [];
+    var q = String((document.getElementById('pq')||{}).value||'').trim();
+    var kw = String((document.getElementById('pkw')||{}).value||'').trim();
+    var procs = []; try{ pcaProc.forEach(function(x){ procs.push(x); }); }catch(e){}
+    var deps = []; try{ pcaDep.forEach(function(x){ deps.push(x); }); }catch(e){}
+    var stMap = {all:'全部', open:'未关闭', done:'已关闭', none:'未填', over:'超期'};
+    out.push('【范围】' + (q ? ('型号/关键字「' + q + '」') : '全部型号')
+      + (kw ? ('，关键字「' + kw + '」') : '')
+      + (procs.length ? ('，工序 ' + procs.join('/')) : '')
+      + (deps.length ? ('，部门 ' + deps.join('/')) : '')
+      + '，状态 ' + (stMap[pcaStat] || pcaStat)
+      + '，命中 ' + rows.length + ' 条（全库 ' + PCA_ROWS.length + ' 条）');
+    var openN = 0, overN = 0, muS = {}, depS = {};
+    rows.forEach(function(r){
+      if((r.cl||'').indexOf('未关闭') >= 0) openN++;
+      if(r.od) overN++;
+      if(r.mu) muS[r.mu] = 1;
+      (r.dep ? r.dep.split('·') : []).forEach(function(k){ if(k) depS[k] = 1; });
+    });
+    out.push('【汇总】未关闭 ' + openN + ' 条，超期(>30 天) ' + overN + ' 条，涉及型号 ' + Object.keys(muS).length + ' 个、部门 ' + Object.keys(depS).length + ' 个');
+    function topBy(key, n, label){
+      var cnt = {};
+      rows.forEach(function(r){ var k = String(r[key]||'').trim(); if(k) cnt[k] = (cnt[k]||0)+1; });
+      var arr = Object.keys(cnt).map(function(k){ return [k, cnt[k]]; }).sort(function(a,b){ return b[1]-a[1]; }).slice(0, n);
+      if(arr.length) out.push(label + arr.map(function(x){ return x[0] + ' ' + x[1] + '条'; }).join('；'));
+    }
+    topBy('pb', 5, '【工序 TOP5】');
+    topBy('cn', 5, '【异常类别 TOP5】');
+    var dc = {};
+    rows.forEach(function(r){ var dl = r.dep ? r.dep.split('·') : ['（未填）']; dl.forEach(function(k){ if(k) dc[k] = (dc[k]||0)+1; }); });
+    var da = Object.keys(dc).map(function(k){ return [k, dc[k]]; }).sort(function(a,b){ return b[1]-a[1]; }).slice(0, 5);
+    if(da.length) out.push('【责任部门 TOP5】' + da.map(function(x){ return x[0] + ' ' + x[1] + '条'; }).join('；'));
+    var mc = {}, mo = 0;
+    rows.forEach(function(r){ var m = String(r.dt||'').slice(0,7); if(/^\d{4}-\d{2}$/.test(m)){ mc[m] = (mc[m]||0)+1; mo++; } });
+    var mk = Object.keys(mc).sort().slice(-6);
+    if(mk.length) out.push('【月度条数·近 6 月】' + mk.map(function(m){ return m + ' ' + mc[m] + '条'; }).join('；'));
+    var muCnt = {};
+    rows.forEach(function(r){ if(r.mu) muCnt[r.mu] = (muCnt[r.mu]||0)+1; });
+    var mua = Object.keys(muCnt).map(function(k){ return [k, muCnt[k]]; }).sort(function(a,b){ return b[1]-a[1]; }).slice(0, 6);
+    if(mua.length) out.push('【异常最多型号 TOP6】' + mua.map(function(x){ return x[0] + ' ' + x[1] + '条'; }).join('；'));
+    var ph = {};
+    rows.forEach(function(r){ var k = String(r.x||'').replace(/\s+/g,' ').trim().slice(0, 22); if(k) ph[k] = (ph[k]||0)+1; });
+    var pha = Object.keys(ph).map(function(k){ return [k, ph[k]]; }).sort(function(a,b){ return b[1]-a[1]; }).slice(0, 5);
+    if(pha.length) out.push('【高频现象 TOP5】' + pha.map(function(x){ return x[0] + '（' + x[1] + '）'; }).join('；'));
+    var ods = rows.filter(function(r){ return r.od; }).sort(function(a,b){ return (b.odD||0) - (a.odD||0); }).slice(0, 4);
+    if(ods.length) out.push('【超期最久未关闭】' + ods.map(function(r){ return (r.dt||'') + ' ' + r.m + ' · ' + (r.pb||'') + ' · ' + String(r.x||'').slice(0, 18) + '（未关闭 ' + (r.odD||0) + ' 天）'; }).join('；'));
+    if(q){
+      var sel = rows.slice(0, 8);
+      if(sel.length) out.push('【命中的具体记录】' + sel.map(function(r){ return (r.dt||'') + ' ' + r.m + ' · ' + (r.pb||'') + ' · ' + String(r.x||'').slice(0, 16) + ' · ' + (r.cl||'—'); }).join('；'));
+    }
+    return out.join('\n');
+  }
+
+  var AI_SYS_ANL = '你是电芯工厂的品质/制程工程师（PE）助手，负责把 2026 年异常记录台账转成可执行的改善动作。'
+    + '只依据用户给的数据判断，不编造数字，不重复原始数据本身。'
+    + '输出严格分四段，段首依次为「一、问题聚焦」「二、可能原因」「三、先做什么验证」「四、改善措施（含责任部门/频次）」，每段 2-4 条，每条一行以“- ”开头。'
+    + '问题聚焦要点明哪些工序/型号/异常类别贡献最多、未关闭和超期件里哪些最该先清。'
+    + '原因要落到具体工序与机理（涂布面密度、卷绕/叠片对位、注液量与封口、烘烤、化成柜温区、静置、夹具清洁、转运与待判区、来料批次差异）。'
+    + '验证要具体到查哪张记录、对比哪组数据、抽多少只。措施要可执行、可追踪，写清频次与责任部门。全文 420 字以内，中文，不要客套话。';
+
+  var anlAiGo = document.getElementById('anlAiGo'), anlAiOut = document.getElementById('anlAiOut');
+  if(anlAiGo && anlAiOut){
+    anlAiGo.onclick = function(){
+      var label = anlAiGo.textContent;
+      anlAiGo.disabled = true;
+      anlAiGo.textContent = '分析中…';
+      anlAiOut.innerHTML = '<div class="ainote">正在调用模型，约 10-40 秒…</div>';
+      var ctx = '';
+      try{ ctx = anlCtx(); }catch(err){ ctx = ''; }
+      if(!ctx){ anlAiOut.innerHTML = '<div class="aiwarn">异常台账还没加载完，稍等一下再点。</div>'; anlAiGo.disabled = false; anlAiGo.textContent = label; return; }
+      var note = String((aiElNote && aiElNote.value) || '').trim();
+      var user = '以下是工厂 2026 年异常台账在当前筛选下的汇总：\n' + ctx + (note ? ('\n【补充说明】' + note) : '') + '\n\n请按四段结构给出改善建议。';
+      var msgs = [{ role: 'system', content: AI_SYS_ANL }, { role: 'user', content: user }];
+      var chain = [(aiElModel && aiElModel.value) || 'glm-4.7-flash'];
+      ['glm-4.7-flash', 'glm-4.5-flash'].forEach(function(m){ if(chain.indexOf(m) < 0) chain.push(m); });
+      var i = 0;
+      function done(){ anlAiGo.disabled = false; anlAiGo.textContent = label || '让 AI 分析'; }
+      function fail(e){
+        var m = (e && e.name === 'AbortError') ? '请求超时（60 秒）' : (e && e.message ? e.message : String(e));
+        var hint = /Failed to fetch|NetworkError|Load failed/i.test(m)
+          ? '网络到代理（ai.2027110.xyz）暂时不通，稍后重试。'
+          : '模型可能正忙或额度用尽，稍后重试或到 OCV 页设置里换个模型。';
+        anlAiOut.innerHTML = '<div class="aiwarn">调用失败：' + aiEsc(m) + '<br>' + hint + '</div>';
+        done();
+      }
+      function step(){
+        if(i >= chain.length){ fail(new Error('所有免费模型都不可用')); return; }
+        var model = chain[i++];
+        aiCall(model, msgs).then(function(res){
+          var foot = '模型 ' + res.model + (res.usage ? (' · 本次约 ' + (res.usage.total_tokens || 0) + ' tokens') : '') + ' · 仅供参考，需人工确认';
+          anlAiOut.innerHTML = '<div class="aiout">' + aiEsc(res.text) + '</div><div class="ainote">' + aiEsc(foot) + '</div>';
+          done();
+        }).catch(function(e){
+          if(e.status === 404 || /model|not exist|invalid/i.test(e.message || '')){ step(); return; }
+          if(e.status === 429 || /访问量|频繁|busy|rate/i.test(e.message || '')){ if(i < chain.length){ step(); return; } }
+          fail(e);
+        });
+      }
+      step();
+    };
+  }
+
   window.addEventListener('resize', function(){ if(cur) draw(); drawTrend(); drawCh(); });
   drawTrend();
   drawCh();
