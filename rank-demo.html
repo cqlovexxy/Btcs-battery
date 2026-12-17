@@ -1,0 +1,104 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>低压排行 4 种排版（选一个）</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef3f2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif;color:#22302e;padding:10px 10px 40px}
+.top{background:#0f5f56;color:#fff;border-radius:11px;padding:12px 13px;margin:0 0 10px}
+.top b{font-size:14px}
+.top p{margin:6px 0 0;font-size:11.5px;line-height:1.6;opacity:.9}
+.jump{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.jump a{flex:1;min-width:64px;text-align:center;text-decoration:none;font-size:12px;padding:7px 0;border-radius:8px;background:#fff;color:#0f5f56;border:1px solid #dbe6e3;font-weight:600}
+.card{background:#fff;border-radius:11px;box-shadow:0 1px 3px rgba(16,32,29,.08);padding:12px;margin:0 0 12px}
+.ttl{font-size:13px;font-weight:700;color:#1f4e4a}
+.sub{font-size:11px;color:#8a9a96;line-height:1.6;margin:4px 0 10px}
+.chips{display:flex;gap:6px;margin:0 0 6px;flex-wrap:wrap}
+.chip{font-size:11.5px;padding:4px 11px;border-radius:999px;border:1px solid #dbe6e3;background:#fff;color:#5c6f6b}
+.chip.on{background:#0f5f56;border-color:#0f5f56;color:#fff;font-weight:600}
+.note{font-size:10.5px;color:#9aa8a4;line-height:1.6;margin:8px 2px 0}
+</style></head><body>
+<div class="top"><b>低压排行 · 4 种排版</b>
+<p>数据：品质报表型号口径 OCV1 低压率前 10 名。看完回一句 A / B / C / D，我就把线上那张表换成你选的。</p></div>
+<div class="jump"><a href="#a">A 列表</a><a href="#b">B 条形</a><a href="#c">C 表格</a><a href="#d">D 双列</a></div>
+
+<div class="card" id="a">
+  <div class="ttl">方案 A · 两行列表</div>
+  <div class="sub">左名称+小字，右大号比率，不横向滚动。</div>
+  <div class="chips"><span class="chip">按批次</span><span class="chip on">按型号</span><span class="chip">按月份</span></div>
+  <div class="chips"><span class="chip on">OCV1 低压率</span><span class="chip">OCV2 低压率</span></div>
+  <div id="boxA"></div>
+</div>
+
+<div class="card" id="b">
+  <div class="ttl">方案 B · 横向条形</div>
+  <div class="sub">条长=比率，右侧比率与低压/投产，差距最直观。</div>
+  <div class="chips"><span class="chip">按批次</span><span class="chip on">按型号</span><span class="chip">按月份</span></div>
+  <div class="chips"><span class="chip on">OCV1 低压率</span><span class="chip">OCV2 低压率</span></div>
+  <div id="boxB"></div>
+</div>
+
+<div class="card" id="c">
+  <div class="ttl">方案 C · 紧凑表格</div>
+  <div class="sub">一屏 10 行，型号省略、投产用万，最省空间。</div>
+  <div class="chips"><span class="chip">按批次</span><span class="chip on">按型号</span><span class="chip">按月份</span></div>
+  <div class="chips"><span class="chip on">OCV1 低压率</span><span class="chip">OCV2 低压率</span></div>
+  <table style="width:100%;border-collapse:collapse;font-size:11.5px">
+    <thead><tr style="color:#8a9a96;font-size:10.5px">
+      <th style="text-align:left;padding:0 0 5px;width:24px">#</th>
+      <th style="text-align:left;padding:0 0 5px">型号</th>
+      <th style="text-align:right;padding:0 0 5px;width:54px">低压率</th>
+      <th style="text-align:right;padding:0 0 5px;width:42px">投产</th>
+      <th style="text-align:right;padding:0 0 5px;width:24px">批</th>
+    </tr></thead>
+    <tbody id="boxC"></tbody>
+  </table>
+</div>
+
+<div class="card" id="d">
+  <div class="ttl">方案 D · 双列卡片</div>
+  <div class="sub">两列小卡，比率大字，手指好点。</div>
+  <div class="chips"><span class="chip">按批次</span><span class="chip on">按型号</span><span class="chip">按月份</span></div>
+  <div class="chips"><span class="chip on">OCV1 低压率</span><span class="chip">OCV2 低压率</span></div>
+  <div id="boxD" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
+</div>
+<div class="note">预览页只做排版对比，不做交互；正式版里切换「批次 / 型号 / 月份」和「OCV1 / OCV2」都会实时刷新。</div>
+
+<script>
+var D = [{"m": "PLH1090190(22000mAh)15C", "inp": 13866.0, "low": 511.0, "n": 4, "line": "3F叠片", "r": 3.6852733304485787}, {"m": "PLC10887187(30000mAh)5C", "inp": 308363.0, "low": 9356.0, "n": 52, "line": "3F叠片", "r": 3.0340864500604807}, {"m": "PNL6570140(3300mAh)40C", "inp": 173168.0, "low": 4105.0, "n": 32, "line": "3F半自动", "r": 2.3705303520280885}, {"m": "PLT80110165(24000mAh)5C", "inp": 17841.0, "low": 408.0, "n": 4, "line": "3F叠片", "r": 2.28686732806457}, {"m": "PLs1148117（9000mAh）5C", "inp": 376769.0, "low": 4905.0, "n": 25, "line": "3F全自动", "r": 1.3018586985659648}, {"m": "PLH1143126(7500mAh)25C", "inp": 108064.0, "low": 1158.0, "n": 12, "line": "3F半自动", "r": 1.071587207580693}, {"m": "PLw1143126(7500mAh)25C", "inp": 377835.0, "low": 3780.0, "n": 19, "line": "3F全自动", "r": 1.0004366985588948}, {"m": "PLY1043126(5000mAh)70C", "inp": 145301.0, "low": 1352.0, "n": 23, "line": "6F叠片", "r": 0.9304822403149324}, {"m": "1142126X(6500mAh)25C", "inp": 24779.0, "low": 199.0, "n": 3, "line": "6F半自动", "r": 0.8030993986843699}, {"m": "PLG9048145(6000mAh)35C", "inp": 306353.0, "low": 2402.0, "n": 43, "line": "3F半自动", "r": 0.7840628294810236}];
+function fmt(n){ return n.toLocaleString(); }
+document.getElementById('boxA').innerHTML = D.map(function(d,i){
+  return '<div style="display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid #f0f4f3">'
+    + '<div style="width:18px;text-align:center;font-size:11px;color:#b3c0bd;font-weight:700">'+(i+1)+'</div>'
+    + '<div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+d.m+'</div>'
+    + '<div style="font-size:10.5px;color:#9aa8a4;margin-top:2px">'+d.line+' · '+d.n+' 批 · '+fmt(d.inp)+' 投产</div></div>'
+    + '<div style="font-size:16px;font-weight:800;color:#c2410c;letter-spacing:-.3px">'+d.r.toFixed(2)+'%</div></div>';
+}).join('');
+
+var MX = Math.max.apply(null, D.map(function(d){return d.r}));
+document.getElementById('boxB').innerHTML = D.map(function(d,i){
+  var w = Math.max(8, d.r/MX*100);
+  return '<div style="margin:0 0 10px">'
+    + '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin:0 0 4px">'
+    + '<span style="font-size:11.5px;font-weight:600;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(i+1)+'. '+d.m+'</span>'
+    + '<span style="text-align:right;white-space:nowrap"><span style="font-weight:800;color:#c2410c;font-size:12.5px">'+d.r.toFixed(2)+'%</span>'
+    + '<span style="display:block;font-size:9px;color:#a8b6b2">'+fmt(d.low)+' / '+fmt(d.inp)+'</span></span></div>'
+    + '<div style="height:14px;background:#f0f4f3;border-radius:7px"><div style="height:14px;width:'+w+'%;background:linear-gradient(90deg,#f7c39b,#c2410c);border-radius:7px"></div></div></div>';
+}).join('');
+
+document.getElementById('boxC').innerHTML = D.map(function(d,i){
+  return '<tr style="border-top:1px solid #f2f6f5"><td style="padding:6px 0;color:#b3c0bd;font-weight:700">'+(i+1)+'</td>'
+    + '<td style="padding:6px 4px 6px 0;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+d.m+'</td>'
+    + '<td style="text-align:right;font-weight:800;color:#c2410c">'+d.r.toFixed(2)+'%</td>'
+    + '<td style="text-align:right;color:#5c6f6b">'+(d.inp/10000).toFixed(1)+'万</td>'
+    + '<td style="text-align:right;color:#9aa8a4">'+d.n+'</td></tr>';
+}).join('');
+
+document.getElementById('boxD').innerHTML = D.map(function(d,i){
+  return '<div style="background:#f7faf9;border:1px solid #eaf1ef;border-radius:9px;padding:8px 9px">'
+    + '<div style="font-size:10px;color:#b3c0bd;font-weight:700;margin:0 0 3px">NO.'+(i+1)+'</div>'
+    + '<div style="font-size:11px;font-weight:600;line-height:1.35;height:30px;overflow:hidden">'+d.m+'</div>'
+    + '<div style="font-size:17px;font-weight:800;color:#c2410c;margin:3px 0 2px">'+d.r.toFixed(2)+'%</div>'
+    + '<div style="font-size:9.5px;color:#9aa8a4">'+d.n+' 批 · '+(d.inp/10000).toFixed(1)+' 万投产</div></div>';
+}).join('');
+</script>
+</body></html>
