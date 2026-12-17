@@ -1019,9 +1019,11 @@ body.pmonly #pm{display:block !important}
           <div class="aihd"><b>AI 分析</b><span class="aitag">智谱 GLM 免费档</span><button type="button" class="aibtn" id="aiGo">让 AI 分析</button><button type="button" class="aibtn" id="aiCfgBtn">设置</button></div>
           <div class="aicfg" id="aiCfg" hidden>
             <label>智谱 API Key<input id="aiKey" type="password" autocomplete="off" placeholder="粘贴 bigmodel.cn 的 API Key"></label>
-            <div class="airow"><label>模型<select id="aiModel"><option value="glm-4.7-flash">GLM-4.7-Flash（免费）</option><option value="glm-4.5-flash">GLM-4.5-Flash（免费）</option><option value="glm-5.3-flash">GLM-5.3-Flash（付费，更准）</option></select></label><button type="button" class="aibtn" id="aiSave">保存</button><button type="button" class="aibtn" id="aiDel">清除</button></div>
+            <div class="airow"><label>模型<select id="aiModel"><option value="glm-4.7-flash">GLM-4.7-Flash（免费）</option><option value="glm-4.5-flash">GLM-4.5-Flash（免费）</option><option value="glm-5.3-flash">GLM-5.3-Flash（付费，更准）</option><option value="__doubao">豆包 Seed（火山方舟）</option></select></label><button type="button" class="aibtn" id="aiSave">保存</button><button type="button" class="aibtn" id="aiDel">清除</button></div>
             <label>补充说明（选填，如近期换料/设备异常）<textarea id="aiNote" placeholder="例：本月换了新批电解液；3 号线换了新夹具"></textarea></label>
             <label>接口地址（留空=默认 Worker 代理）<input id="aiBase" type="text" autocomplete="off" placeholder="默认走本厂 Worker 代理，一般留空"></label>
+            <div class="airow"><label>豆包（火山方舟）Key<input id="aiArkKey" type="password" autocomplete="off" placeholder="选豆包模型时填方舟的 API Key"></label></div>
+            <label>豆包模型 ID（选豆包时生效）<input id="aiArkModel" type="text" autocomplete="off" placeholder="doubao-seed-1-6-flash-250715 或 ep-xxxxxxxx"></label>
             <div class="ocvnote" id="aiState">Key 只保存在本机浏览器，不会上传到本站。</div>
             <details class="aiwrk"><summary>直连报「Failed to fetch」？点这里看免费的 Worker 代理代码</summary><pre id="aiWrkCode">export default {
   async fetch(req) {
@@ -5098,14 +5100,28 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
       aiElSave = document.getElementById('aiSave'), aiElDel = document.getElementById('aiDel');
   function aiGetKey(){ try{ return localStorage.getItem('btcs_ai_key') || ''; }catch(e){ return ''; } }
   function aiSetKey(v){ try{ if(v) localStorage.setItem('btcs_ai_key', v); else localStorage.removeItem('btcs_ai_key'); }catch(e){} }
+  function aiArkGet(){ try{ return localStorage.getItem('btcs_ai_ark') || ''; }catch(e){ return ''; } }
+  function aiArkModelGet(){ try{ return localStorage.getItem('btcs_ai_ark_model') || 'doubao-seed-1-6-flash-250715'; }catch(e){ return 'doubao-seed-1-6-flash-250715'; } }
+  function aiModelPick(){
+    var v = (aiElModel && aiElModel.value) || 'glm-4.7-flash';
+    if(v === '__doubao'){
+      var m = String((document.getElementById('aiArkModel') || {}).value || '').trim();
+      return m || aiArkModelGet();
+    }
+    return v;
+  }
   function aiState(t){ if(aiElState) aiElState.textContent = t; }
   if(aiElKey){ aiElKey.value = aiGetKey(); }
   var aiElBase = document.getElementById('aiBase');
   try{ if(aiElBase) aiElBase.value = localStorage.getItem('btcs_ai_base') || ''; }catch(e){}
   try{ var _am = localStorage.getItem('btcs_ai_model'); if(_am && aiElModel) aiElModel.value = _am; }catch(e){}
+  try{ var _ak = document.getElementById('aiArkKey'); if(_ak) _ak.value = aiArkGet(); }catch(e){}
+  try{ var _amk = document.getElementById('aiArkModel'); if(_amk) _amk.value = aiArkModelGet(); }catch(e){}
   if(aiElBtn){ aiElBtn.onclick = function(){ aiElCfg.hidden = !aiElCfg.hidden; if(!aiElCfg.hidden && aiElKey) aiElKey.focus(); }; }
   if(aiElSave){ aiElSave.onclick = function(){ aiSetKey(String(aiElKey.value || '').trim());
-    try{ var bv = String((aiElBase && aiElBase.value) || '').trim(); if(bv) localStorage.setItem('btcs_ai_base', bv); else localStorage.removeItem('btcs_ai_base'); }catch(e){} try{ localStorage.setItem('btcs_ai_model', aiElModel.value); }catch(e){} aiState(aiGetKey() ? '已保存（本机）· 模型 ' + aiElModel.value : '已清空 Key'); }; }
+    try{ var bv = String((aiElBase && aiElBase.value) || '').trim(); if(bv) localStorage.setItem('btcs_ai_base', bv); else localStorage.removeItem('btcs_ai_base'); }catch(e){} try{ localStorage.setItem('btcs_ai_model', aiElModel.value); }catch(e){}
+    try{ var akEl = document.getElementById('aiArkKey'); var akv = String((akEl && akEl.value) || '').trim(); if(akv) localStorage.setItem('btcs_ai_ark', akv); else localStorage.removeItem('btcs_ai_ark'); }catch(e){}
+    try{ var amEl = document.getElementById('aiArkModel'); var amv = String((amEl && amEl.value) || '').trim(); if(amv) localStorage.setItem('btcs_ai_ark_model', amv); }catch(e){} aiState(aiGetKey() ? '已保存（本机）· 模型 ' + aiElModel.value : '已清空 Key'); }; }
   if(aiElDel){ aiElDel.onclick = function(){ aiSetKey(''); aiElKey.value = ''; aiState('已清除 Key'); }; }
 
   function aiCtx(){
@@ -5158,7 +5174,14 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
     if(!noThink) payload.thinking = { type: 'disabled' };
     return fetch(aiUrl(), {
       method: 'POST',
-      headers: (function(){ var k = aiGetKey(); var o = { 'Content-Type': 'application/json' }; if(k) o['Authorization'] = 'Bearer ' + k; return o; })(),
+      headers: (function(){
+        var mm = String(model || '').toLowerCase();
+        var isArk = (mm.indexOf('doubao') === 0 || mm.indexOf('ep-') === 0);
+        var k = isArk ? aiArkGet() : aiGetKey();
+        var o = { 'Content-Type': 'application/json' };
+        if(k) o['Authorization'] = 'Bearer ' + k;
+        return o;
+      })(),
       body: JSON.stringify(payload),
       signal: ctl ? ctl.signal : undefined
     }).then(function(r){
@@ -5181,6 +5204,13 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
   if(aiElWrkCopy){ aiElWrkCopy.onclick = function(){ var t = (document.getElementById('aiWrkCode') || {}).innerText || ''; try{ navigator.clipboard.writeText(t); aiElWrkCopy.textContent = '已复制'; setTimeout(function(){ aiElWrkCopy.textContent = '复制代码'; }, 1600); }catch(e){ aiElWrkCopy.textContent = '复制失败，请手动选中'; } }; }
   if(aiElGo){
     aiElGo.onclick = function(){
+      var _pick = aiModelPick();
+      if((String(_pick).toLowerCase().indexOf('doubao') === 0 || String(_pick).toLowerCase().indexOf('ep-') === 0) && !aiArkGet()){
+        aiElCfg.hidden = false;
+        var _akEl = document.getElementById('aiArkKey'); if(_akEl) _akEl.focus();
+        aiState('选了豆包模型：先在设置里填「豆包（火山方舟）Key」并保存');
+        return;
+      }
       aiElGo.disabled = true;
       aiElGo.textContent = '分析中…';
       aiElOut.innerHTML = '<div class="ainote">正在调用模型，约 5-15 秒…</div>';
@@ -5188,7 +5218,7 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
       var note = String((aiElNote && aiElNote.value) || '').trim();
       var user = '以下是当前筛选范围的 OCV 低压数据：\n' + ctx + (note ? '\n【补充说明】' + note : '') + '\n\n请按四段结构给出改善建议。';
       var msgs = [{ role: 'system', content: AI_SYS }, { role: 'user', content: user }];
-      var chain = [aiElModel.value];
+      var chain = [aiModelPick()];
       ['glm-4.7-flash', 'glm-4.5-flash'].forEach(function(m){ if(chain.indexOf(m) < 0) chain.push(m); });
       var i = 0;
       function step(){
@@ -5292,7 +5322,7 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
       var note = String((aiElNote && aiElNote.value) || '').trim();
       var user = '以下是工厂 2026 年异常台账在当前筛选下的汇总：\n' + ctx + (note ? ('\n【补充说明】' + note) : '') + '\n\n请按四段结构给出改善建议。';
       var msgs = [{ role: 'system', content: AI_SYS_ANL }, { role: 'user', content: user }];
-      var chain = [(aiElModel && aiElModel.value) || 'glm-4.7-flash'];
+      var chain = [aiModelPick() || 'glm-4.7-flash'];
       ['glm-4.7-flash', 'glm-4.5-flash'].forEach(function(m){ if(chain.indexOf(m) < 0) chain.push(m); });
       var i = 0;
       function done(){ anlAiGo.disabled = false; anlAiGo.textContent = label || '让 AI 分析'; }
