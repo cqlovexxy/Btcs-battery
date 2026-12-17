@@ -960,11 +960,16 @@ body.pmonly #pm{display:block !important}
           <div class="airow"><label>模型<select id="devAiModel"><option value="auto">自动（GLM 优先，超时切豆包）</option><option value="glm-4.7-flash">GLM-4.7-Flash（免费）</option><option value="glm-4.5-flash">GLM-4.5-Flash（免费）</option><option value="glm-5.3-flash">GLM-5.3-Flash（付费，更准）</option><option value="__doubao">豆包 Seed 2.2（火山方舟）</option></select></label><button type="button" class="aibtn" id="devAiSave">保存</button></div>
           <div class="ocvnote" id="devAiState">与 OCV / 异常模块共用同一个模型偏好；Key 在服务端，无需填写。</div>
         </div>
+        <div style="margin:10px 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <div style="font-size:12px;color:#5a6b7a;white-space:nowrap">聚焦型号（选填）</div>
+          <input id="devAiMu" type="text" list="devAiMuList" style="flex:1;min-width:200px;padding:7px 10px;border:1px solid #cfd8e3;border-radius:8px;font:inherit;font-size:13px" placeholder="例：PLC10887187 / PLH1090190 / PLn6570140（留空=全站）">
+          <datalist id="devAiMuList"></datalist>
+        </div>
         <div style="margin:10px 0 8px">
           <div style="font-size:12px;color:#5a6b7a;margin-bottom:4px">补充条件（选填，会一起发给 AI）</div>
           <textarea id="devAiQ" rows="3" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cfd8e3;border-radius:8px;font:inherit;font-size:13px;line-height:1.5" placeholder="例：新体系首次试产，关注注液量与化成；只分析 3F 叠片；两周内要出结论；目标低压率 ≤0.5%；正极换 NCM-19-02，负极不变"></textarea>
         </div>
-        <div class="aio" id="devAiOut"><div class="ainote">按全库异常台账 + 在用型号体系，给出开发阶段的风险清单、验证项与量产前需固化的工艺条件。可在上面补充条件收敛范围。</div></div>
+        <div class="aio" id="devAiOut"><div class="ainote">按型号库 + OCV 实测 + 排产 + 全库异常台账，给出开发阶段的风险清单、验证项与量产前需固化的工艺条件。填「聚焦型号」可只统计该型号；再填补充条件可进一步收敛范围。</div></div>
       </div>
     </div>
   </section>
@@ -3619,7 +3624,7 @@ function render(){
 
   if(isDevTab){
     try{ pcaEnsure(); }catch(e){}
-    elHint.innerHTML = '<span>AI 模块 · AI 分析 · 基于全站数据：型号库 <b>'+(DATA.length||96)+'</b> 个 · OCV <b>'+((typeof FLAT!=="undefined"&&FLAT.length)||1282)+'</b> 批 · 异常台账 <b>'+(PCA_ROWS.length||2700)+'</b> 条 · 排产表 · 可加补充条件 · 结果仅供参考</span>';
+    elHint.innerHTML = '<span>AI 模块 · AI 分析 · 基于全站数据：型号库 <b>'+(DATA.length||96)+'</b> 个 · OCV <b>'+((typeof FLAT!=="undefined"&&FLAT.length)||1282)+'</b> 批 · 异常台账 <b>'+(PCA_ROWS.length||2700)+'</b> 条 · 排产表 · 可聚焦型号 · 结果仅供参考</span>';
     return;
   }
 
@@ -5374,7 +5379,7 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
   }
 
   // ==================== AI 分析 · 开发测试 ====================
-  function devCtx(){
+  function devCtx(focus){
     var out = [];
     var rows = []; try{ if(PCA_ROWS && PCA_ROWS.length){ rows = PCA_ROWS; } }catch(e){}
     var flat = []; try{ if(FLAT && FLAT.length){ flat = FLAT; } }catch(e){}
@@ -5437,7 +5442,55 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
       return a.map(function(x){ return x[0] + ' ' + x[1]; }).join('；');
     }
 
+    /* ===== 聚焦型号（只统计匹配关键词的型号 / 批次 / 台账）===== */
+    var foc = [];
+    var fk = String(focus || '').trim().toUpperCase();
+    if(fk){
+      var hit = mu.filter(function(d){ return String(d.m || '').toUpperCase().indexOf(fk) >= 0; });
+      if(hit.length){
+        foc.push('【聚焦型号】关键词「' + fk + '」匹配 ' + hit.length + ' 个型号：' + hit.slice(0, 6).map(function(d){ return d.m; }).join('、') + (hit.length > 6 ? ' 等' : ''));
+        var h0 = hit[0];
+        foc.push('【聚焦档案·' + h0.m + '】' + (String(h0.t || 'li').toLowerCase() === 'na' ? '钠电' : '锂电') + ' · 容量 ' + (h0.cap || '—') + 'mAh · ' + (h0.rate || '—') + ' · 正极 ' + (h0.p || '—') + ' · 负极 ' + (h0.n || '—') + ' · 壳/箔 ' + (h0.al || '—') + ' · 累计异常 ' + (h0.cnt || 0) + ' 条 · 首产 ' + (h0.first || '—'));
+      } else {
+        foc.push('【聚焦型号】型号库未匹配到「' + fk + '」，以下按批次与台账模糊匹配');
+      }
+      var fo = flat.filter(function(o){ return String(o.m || '').toUpperCase().indexOf(fk) >= 0; });
+      if(fo.length){
+        var fi1 = 0, fl1 = 0, fi2 = 0, fl2 = 0;
+        fo.forEach(function(o){ fi1 += (o.i1 || 0); fl1 += (o.l1 || 0); fi2 += (o.i2 || 0); fl2 += (o.l2 || 0); });
+        foc.push('【聚焦·OCV】' + fo.length + ' 批；OCV1 ' + fi1 + ' 只 / 低压 ' + fl1 + ' 只 / ' + (fi1 ? (fl1 / fi1 * 100).toFixed(2) : '—') + '%；OCV2 ' + fi2 + ' 只 / 低压 ' + fl2 + ' 只 / ' + (fi2 ? (fl2 / fi2 * 100).toFixed(2) : '—') + '%');
+        var rec = fo.filter(function(o){ return o.d; }).sort(function(a, b){ return String(b.d).localeCompare(String(a.d)); }).slice(0, 6);
+        if(rec.length){ foc.push('【聚焦·近 6 批】' + rec.map(function(o){ return o.b + '(' + o.d + ') ' + (o.l1 || 0) + '/' + (o.i1 || 0) + ' ' + (o.i1 ? ((o.l1 || 0) / o.i1 * 100).toFixed(2) : '—') + '%'; }).join('；')); }
+        var wf = fo.filter(function(o){ return (o.i1 || 0) >= 500; }).sort(function(a, b){ return (b.l1 || 0) / b.i1 - (a.l1 || 0) / a.i1; }).slice(0, 3);
+        if(wf.length){ foc.push('【聚焦·最差批】' + wf.map(function(o){ return o.b + '(' + o.d + ') ' + (o.l1 || 0) + '/' + o.i1 + ' ' + ((o.l1 || 0) / o.i1 * 100).toFixed(2) + '%'; }).join('；')); }
+      } else {
+        foc.push('【聚焦·OCV】该型号暂无 OCV 实测批次');
+      }
+      var fr = rows.filter(function(r){ return String(r.mu || '').toUpperCase().indexOf(fk) >= 0; });
+      if(fr.length){
+        var fpc = {}, fcc = {}, fph = {}, fop = 0, fov = 0;
+        fr.forEach(function(r){
+          if(String(r.cl || '').indexOf('未关闭') >= 0){ fop++; }
+          if(r.od){ fov++; }
+          if(r.pb){ fpc[r.pb] = (fpc[r.pb] || 0) + 1; }
+          if(r.cn){ fcc[r.cn] = (fcc[r.cn] || 0) + 1; }
+          var fph2 = String(r.x || '').replace(/\s+/g, ' ').trim().slice(0, 18); if(fph2){ fph[fph2] = (fph[fph2] || 0) + 1; }
+        });
+        foc.push('【聚焦·台账】' + fr.length + ' 条，未关闭 ' + fop + ' 条、超期 ' + fov + ' 条；工序 ' + topStr(fpc, 4) + '；类别 ' + topStr(fcc, 4) + '；现象 ' + topStr(fph, 4));
+        var rc = fr.slice().sort(function(a, b){ return String(b.dt || '').localeCompare(String(a.dt || '')); }).slice(0, 3);
+        if(rc.length){
+          foc.push('【聚焦·近期案例】' + rc.map(function(r){
+            var g = String(r.gg || '').replace(/\s+/g, ' ').trim().slice(0, 36);
+            return (r.dt || '') + ' ' + (r.pb || '') + '/' + (r.cn || '') + '：' + String(r.x || '').replace(/\s+/g, ' ').trim().slice(0, 36) + (g ? (' → ' + g) : '');
+          }).join('；'));
+        }
+      } else {
+        foc.push('【聚焦·台账】该型号暂无异常记录');
+      }
+    }
+
     out.push('【全站规模】型号库 ' + mu.length + ' 个 · OCV 实测 ' + flat.length + ' 批（' + (od0 || '—') + ' 至 ' + (od1 || '—') + '）· 排产 ' + pCnt + ' 行 · 异常台账 ' + rows.length + ' 条');
+    if(foc.length){ foc.forEach(function(x){ out.push(x); }); }
     out.push('【型号库·体系】锂电 ' + li + ' 个、钠电 ' + na + ' 个（合计 ' + mu.length + ' 个）；容量 ' + (capMin ? (capMin.toFixed(1) + '-' + capMax.toFixed(1) + 'Ah') : '—') + '，分档 <=3Ah ' + capB[0] + ' / 3-6Ah ' + capB[1] + ' / 6-10Ah ' + capB[2] + ' / >10Ah ' + capB[3] + ' 个；倍率档 ' + ['<20C', '20-40C', '40-50C', '>=60C'].map(function(k){ return k + ' ' + (rateB[k] || 0); }).join(' / '));
     if(Object.keys(pos).length){ out.push('【在用正极 ' + Object.keys(pos).length + ' 种 · TOP8】' + topStr(pos, 8) + ' 型号'); }
     if(Object.keys(neg).length){ out.push('【在用负极 ' + Object.keys(neg).length + ' 种 · TOP8】' + topStr(neg, 8) + ' 型号'); }
@@ -5478,9 +5531,12 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
 
   var devAiGo = document.getElementById('devAiGo'), devAiOut = document.getElementById('devAiOut'),
       devAiQ = document.getElementById('devAiQ'), devAiModel = document.getElementById('devAiModel'),
+      devAiMu = document.getElementById('devAiMu'), devAiMuList = document.getElementById('devAiMuList'),
       devAiCfg = document.getElementById('devAiCfg'), devAiCfgBtn = document.getElementById('devAiCfgBtn'),
       devAiSave = document.getElementById('devAiSave'), devAiState = document.getElementById('devAiState');
   if(devAiModel){ try{ var _dm = localStorage.getItem('btcs_ai_model') || 'auto'; var _okd = false; for(var _di = 0; _di < devAiModel.options.length; _di++){ if(devAiModel.options[_di].value === _dm) _okd = true; } devAiModel.value = _okd ? _dm : 'auto'; }catch(e){} }
+  if(devAiMuList){ try{ if(DATA && DATA.length){ var _dl = ''; DATA.forEach(function(d){ if(d && d.m){ _dl += '<option value="' + String(d.m).replace(/"/g, '') + '"></option>'; } }); devAiMuList.innerHTML = _dl; } }catch(e){} }
+  if(devAiMu){ try{ devAiMu.value = localStorage.getItem('btcs_ai_focus') || ''; }catch(e){} devAiMu.onchange = function(){ try{ localStorage.setItem('btcs_ai_focus', String(devAiMu.value || '').trim()); }catch(e){} }; }
   if(devAiCfgBtn && devAiCfg){ devAiCfgBtn.onclick = function(){ devAiCfg.hidden = !devAiCfg.hidden; }; }
   if(devAiSave && devAiModel){ devAiSave.onclick = function(){
     try{ localStorage.setItem('btcs_ai_model', devAiModel.value); }catch(e){}
@@ -5509,8 +5565,10 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
         }, 300);
         return;
       }
+      var focus = String((devAiMu && devAiMu.value) || '').trim();
+      try{ localStorage.setItem('btcs_ai_focus', focus); }catch(e){}
       var ctx = '';
-      try{ ctx = devCtx(); }catch(err){ ctx = ''; }
+      try{ ctx = devCtx(focus); }catch(err){ ctx = ''; }
       if(!ctx){ devAiOut.innerHTML = '<div class="aiwarn">台账或型号库还没加载完，稍等一下再点。</div>'; devAiGo.disabled = false; devAiGo.textContent = label; return; }
       if(devAiModel && aiElModel){ aiElModel.value = devAiModel.value; }
       var note = String((devAiQ && devAiQ.value) || '').trim();
