@@ -5200,6 +5200,7 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
           done();
         }).catch(function(e){
           if(e.status === 404 || /model|not exist|invalid/i.test(e.message || '')) { step(); return; }
+          if(e.status === 429 || (e && e.name === 'AbortError') || /访问量|频繁|busy|rate|超时/i.test(e.message || '')){ if(i < chain.length){ step(); return; } }
           finish(e);
         });
       }
@@ -5207,7 +5208,7 @@ document.querySelectorAll('[data-logo-foot]').forEach(function(el){ el.src = LOG
         var m = (e && e.name === 'AbortError') ? '请求超时（90 秒）' : (e && e.message ? e.message : String(e));
         var hint = /Failed to fetch|NetworkError|Load failed/i.test(m)
           ? '网络到代理（ai.2027110.xyz）暂时不通，稍后重试；若一直失败，说明 Cloudflare 上的 btcs-ai Worker 被停用或域名解析异常。'
-          : '检查 Key 是否正确、账号是否已实名、免费模型是否可用，或换一个模型再试。';
+          : '两个免费模型都已试过：多半是智谱免费档此刻排队/限额，等 1-2 分钟再点，或到设置换模型。';
         aiElOut.innerHTML = '<div class="aiwarn">调用失败：' + aiEsc(m) + '<br>' + hint + '</div>';
         done();
       }
